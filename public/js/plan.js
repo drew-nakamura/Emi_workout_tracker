@@ -17,7 +17,7 @@ export const PLAN = [
     ex('leg-press', 'Leg press', 3, '10–12', 'reps', '120', 'Dumbbell goblet squat'),
     ex('rdl', 'Romanian deadlift', 3, '10–12', 'reps', '120', 'Dumbbell Romanian deadlift'),
     ex('split-squat', 'Bulgarian split squat', 2, '8–10', 'per leg', '90', 'Dumbbell stationary split squat'),
-    ex('leg-curl', 'Seated leg curl', 3, '12–15', 'reps', '60–90', 'Lying leg curl machine', { why: 'Machine taken? Do this instead' }),
+    ex('leg-curl', 'Seated leg curl', 3, '12–15', 'reps', '60–90', 'Lying leg curl machine', { why: 'Machine taken? Try this' }),
     ex('leg-extension', 'Leg extension', 3, '12–15', 'reps', '60–90', 'Single-leg leg extension', { altPer: 'per leg', why: 'Or one leg at a time' }),
     cardio(true)] },
   { id: 'upper-a', name: 'Chest, Shoulders & Core', short: 'Chest & Core', code: 'Upper A', steps: [
@@ -49,3 +49,17 @@ export const PLAN = [
     ex('side-plank', 'Side plank', 3, '20–30', 'sec per side', '30–60'),
     cardio(false)] },
 ];
+
+// Exercises and swaps with a weight box, and the unit shown. Anything not listed is bodyweight or a band.
+// Weights are saved under these names. Renaming an exercise loses its "last time" unless old workouts are converted too.
+const each = 'lb each', lb = 'lb';
+export const WEIGHTS = {
+  'Leg press': lb, 'Dumbbell goblet squat': lb, 'Romanian deadlift': lb, 'Dumbbell Romanian deadlift': each,
+  'Bulgarian split squat': each, 'Dumbbell stationary split squat': each, 'Seated leg curl': lb, 'Lying leg curl machine': lb,
+  'Leg extension': lb, 'Single-leg leg extension': lb,
+  'Machine chest press': lb, 'Dumbbell shoulder press': each, 'Standing dumbbell shoulder press': each,
+  'Dumbbell lateral raise': each, 'Standing dumbbell lateral raise': each,
+  'Hip thrust machine': lb, 'Dumbbell glute bridge on mat': lb, 'Dumbbell reverse lunge': each, 'Hip abduction machine': lb,
+  'Glute-focused hyperextension': lb, 'Standing calf raise machine': lb, 'Standing dumbbell calf raise': each,
+  'Lat pulldown': lb, 'Seated cable row': lb, 'Dumbbell row': lb, 'Cable face pull': lb,
+};

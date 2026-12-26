@@ -29,6 +29,7 @@ const server = http.createServer((q, r) => {
     await tick(0); await at(1); await shot('3-exercise');
     await p.getByRole('button', { name: 'Swap to Dumbbell goblet squat' }).click();
     await p.locator('article').nth(1).getByRole('heading', { name: 'Dumbbell goblet squat' }).waitFor();
+    await p.fill('#w-1', '1.2.3'); await tick(1); await p.getByText('That weight does not look right').waitFor(); await p.fill('#w-1', '25');
     await tick(1); await at(2);
     await p.locator('.pager').evaluate(g => { g.scrollLeft += g.clientWidth; }); await at(3); // a swipe
     await p.reload(); await at(3); // closing the app keeps the place
@@ -45,7 +46,16 @@ const server = http.createServer((q, r) => {
     assert.equal(await p.locator('.cal .done.now').count(), 1);
     assert.equal(await p.locator('.pick.hot').count(), 0); // no workout is pushed over another
     await btn('History').click(); await p.locator('summary').click();
-    await p.getByText('Dumbbell goblet squat').waitFor(); await shot('5-history');
+    await p.getByText('Dumbbell goblet squat 25 lb').waitFor(); await shot('5-history');
+    // Next time the swap remembers 25, and the machine has nothing yet.
+    await btn('Home').click(); await p.locator('.pick').first().click(); await p.locator('.preview li button').nth(1).click(); await at(1);
+    assert.equal(await p.inputValue('#w-1'), '');
+    await p.getByRole('button', { name: 'Swap to Dumbbell goblet squat' }).click();
+    assert.equal(await p.inputValue('#w-1'), '25'); assert.match(await p.locator('.weights').first().innerText(), /Last time\s+25\s+lb/);
+    await shot('5b-weights');
+    await p.fill('#w-1', '30'); await btn('Home').click(); await p.locator('.pick').first().click(); await at(1);
+    assert.equal(await p.inputValue('#w-1'), '30'); // typed weights survive going Home
+    await p.locator('.bar').getByText('Finish').click(); await btn('Cancel').click(); await p.waitForTimeout(100); await p.evaluate(() => document.querySelector('[data-do=discard]').click()); await p.locator('dialog .yes').click(); await btn('History').click(); await p.locator('details.past').first().waitFor();
     const [dl] = await Promise.all([p.waitForEvent('download'), btn('Save a backup').click()]);
     const backup = await dl.path();
     await btn('Delete workout').click(); await p.locator('dialog .yes').click();

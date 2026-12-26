@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as S from '../public/js/store.js';
-import { PLAN } from '../public/js/plan.js';
+import { PLAN, WEIGHTS } from '../public/js/plan.js';
 import { FIGURES, problems } from '../public/js/figures.js';
 import { version, stamped } from '../tools/stamp.js';
 
-const did = (plan, d) => ({ id: plan, plan, name: 'A', start: d.toISOString(), end: d.toISOString(), total: 1, steps: [{ name: 'x', detail: '' }] });
+const did = (plan, d) => ({ id: plan, plan, name: 'A', start: d.toISOString(), end: d.toISOString(), total: 1, steps: [{ name: 'x', detail: '', weight: null }] });
 
 test('the plan matches the document: 14, 14, 14 and 16 sets', () => {
   assert.deepEqual(PLAN.map(p => p.steps.reduce((n, s) => n + (s.sets || 0), 0)), [14, 14, 14, 16]);
@@ -46,6 +46,25 @@ test('finishing with nothing checked counts, but forgetting an untouched one doe
   S.startWorkout(s, 'lower-a', mon); S.finishWorkout(s, mon);
   assert.equal(s.workouts[0].steps.length, 0); assert.deepEqual(S.normalise(JSON.parse(JSON.stringify(s))), s);
 });
+test('weights: unchanged, changed, emptied and swapped', () => {
+  const s = S.fresh(), day = n => new Date(2026, 2, n, 18);
+  const go = (n, type, swap) => { S.startWorkout(s, 'lower-a', day(n)); if (swap) S.swap(s, 'leg-press'); Object.assign(s.active.weights, type); S.toggle(s, 'leg-press'); return S.finishWorkout(s, day(n)).steps[0].weight; };
+  assert.equal(go(1, {}), null); // nothing yet, left blank
+  assert.equal(go(2, { 'Leg press': '92,5' }), 92.5);
+  assert.equal(go(3, {}), 92.5); assert.equal(go(4, { 'Leg press': '92.5' }), 92.5); assert.equal(go(5, { 'Leg press': '' }), 92.5);
+  assert.equal(go(6, { 'Leg press': '100' }), 100);
+  assert.equal(go(7, { 'Dumbbell goblet squat': '25' }, true), 25); // the swap keeps its own
+  assert.equal(S.lastWeight(s, 'Leg press'), 100);
+  s.workouts.reverse(); assert.equal(S.lastWeight(s, 'Leg press'), 100); // newest by date, not by order
+  assert.equal(S.num('1.2.3'), null); assert.equal(S.num('-5'), null); assert.equal(S.num('0'), 0);
+});
+test('weight boxes belong to real exercises, and data saved before weights still loads', () => {
+  const names = PLAN.flatMap(p => p.steps).flatMap(x => [x.name, x.alt]);
+  for (const n of Object.keys(WEIGHTS)) assert.ok(names.includes(n), n);
+  const t = '2026-03-01T10:00:00.000Z';
+  const d = S.normalise({ v: 2, workouts: [{ id: 'a', plan: 'lower-a', name: 'Q', start: t, end: t, total: 7, steps: [{ name: 'Leg press', detail: '' }] }], active: { id: 'b', plan: 'lower-a', start: t, last: t, done: { warmup: true }, swap: {}, at: 1 } });
+  assert.equal(d.workouts.length, 1); assert.deepEqual(d.active.weights, {}); assert.equal(S.lastWeight(d, 'Leg press'), null);
+});
 test('a forgotten workout is saved on the day it happened', () => {
   const s = S.fresh(), mon = new Date(2026, 2, 2, 18);
   S.startWorkout(s, 'upper-b', mon); S.toggle(s, 'warmup', mon);
@@ -63,7 +82,7 @@ test('backups round trip, version 1 converts, other files are refused', () => {
   const s = S.fresh(); s.workouts = [did('lower-a', new Date())]; S.startWorkout(s, 'upper-a'); S.toggle(s, 'plank');
   assert.deepEqual(S.normalise(JSON.parse(JSON.stringify(s))), s);
   const t = '2026-01-01T10:00:00.000Z', old = { v: 1, unit: 'lb', routines: [], workouts: [{ id: 'a', name: 'Legs', unit: 'lb', start: t, end: t, exercises: [{ name: 'Squat', sets: [{ w: 40, r: 10 }, { w: null, r: 8 }] }] }], active: { id: 'b', name: 'Up', unit: 'kg', start: t, exercises: [{ name: 'Row', sets: [{ w: '5', r: '9', done: true }, { w: '', r: '', done: false }] }] } };
-  assert.deepEqual(S.normalise(old).workouts.map(w => w.steps), [[{ name: 'Squat', detail: '40 lb × 10, 8 reps' }], [{ name: 'Row', detail: '5 kg × 9' }]]);
+  assert.deepEqual(S.normalise(old).workouts.map(w => w.steps), [[{ name: 'Squat', detail: '40 lb × 10, 8 reps', weight: null }], [{ name: 'Row', detail: '5 kg × 9', weight: null }]]);
   assert.throws(() => S.normalise({})); assert.throws(() => S.normalise(null));
 });
 test('every script is available offline and the version is stamped', () => {

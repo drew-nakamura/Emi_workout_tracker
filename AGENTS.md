@@ -30,6 +30,8 @@ A personal workout tracker for one person, Emi, on her iPhone. It is a PWA: host
 
 - Workouts live only in `localStorage` under `emi-workouts`. Never rename that key.
 - Old saved data and old backups must always load. If the shape changes, raise `v` and convert the old one in `normalise`, with a test.
+- Optional new fields, like `weight`, do not need a new `v`, but data without them must load. A test covers this.
+- Weights are matched by exercise name, so renaming an exercise needs old workouts converted too.
 - Never commit her real workouts or backups.
 - Changing the hosted address loses her data, because storage belongs to the address. Export a backup first.
 
@@ -51,10 +53,10 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 - Mascots: a chibi black cat and a common myna with dumbbells, in `js/mascot.js`. They nap until she has worked out that week, then lift. The app icon uses the same drawing (`npm run icons`).
 - Exercise pictures are in `js/figures.js`, keyed by exercise name: stick figures from joint positions, start and finish, or one for a hold. A new or renamed exercise or swap needs one, and a test checks. `npm run figures` puts them all on one sheet; look at it after any change.
 - Figure notes from Drew: arms stay straight on deadlifts, lateral raises and anything hanging. Hyperextension arms hang down, or hold a plate at the chest once weights are added. The prone bent-knee hip extension picture is unclear; Drew will come back to it.
-- Weights are not in the app yet. Drew wants them next and will say how.
+- Weights: two boxes per weighted exercise, "Last time" (read from finished workouts) and "This time", which starts with the same number. One weight per exercise, not per set. The machine and its swap each keep their own. `WEIGHTS` in `plan.js` lists which have a box. Pounds are an assumption; "lb each" means per dumbbell.
 - Drew does not want heel-slide hamstring curls. They are left out of `docs/workout-plan.md`.
 - Names: Emi sees only muscle names, in title case. The plan's own names are for editors: Lower A = Quads & Hamstrings, Upper A (push) = Chest, Shoulders & Core, Lower B = Glutes, Abductors & Calves, Upper B (pull) = Back & Core.
-- Drew asked for check-off only for now. No weights, set-by-set logging, timers or routine editor.
+- Drew asked for check-off only for now. No set-by-set logging, timers or routine editor.
 - The plan's beginner weeks are built in: 2 sets of everything until 14 days after her first workout.
 - She can finish at any point. If steps are open, `ask()` checks first; even with nothing checked it counts as a workout day.
 - A workout left for 12 hours closes itself and keeps what was checked.

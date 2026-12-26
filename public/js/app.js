@@ -1,5 +1,5 @@
 import * as S from './store.js';
-import { PLAN } from './plan.js';
+import { PLAN, WEIGHTS } from './plan.js';
 import { FIGURES } from './figures.js';
 import { mascot } from './mascot.js';
 
@@ -82,6 +82,12 @@ function preview() {
 <i>${a.done[s.id] ? check : i + 1}</i><span>${esc(s.kind === 'cardio' ? 'Cardio' : S.nameOf(s, a))}</span></button></li>`).join('')}</ol>`;
 }
 const pics = name => `<div class="pics">${(FIGURES[name] || []).map(p => `<figure>${p.svg}<figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}</div>`;
+// Last recorded weight next to an editable box that starts with the same number.
+function weights(name, i) {
+  const unit = WEIGHTS[name], last = S.lastWeight(state, name);
+  return unit ? `<div class="weights"><div><small>Last time</small><b>${last == null ? 'None yet' : `${last} <span>${unit}</span>`}</b></div>
+<label for="w-${i}"><small>This time</small><b><input id="w-${i}" data-w="${esc(name)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" value="${esc(S.thisWeight(state, name))}" aria-label="${esc(name)} weight this time, ${unit}"> <span>${unit}</span></b></label></div>` : '';
+}
 const stats = x => `<dl class="stats">${x.map(([big, small]) => `<div><dd>${big}</dd><dt>${small}</dt></div>`).join('')}</dl>`;
 function card(i) {
   const a = state.active, steps = S.planOf(a.plan).steps, s = steps[i];
@@ -99,12 +105,12 @@ function card(i) {
     body = stats(swapped ? [['30', 'minutes'], ['1–3', 'level']] : [['30', 'minutes'], ['2–3', 'mph'], ['0–3%', 'incline']]) + `<p class="soft">${esc(s.note)}</p>`;
   } else {
     const sets = S.setsFor(s, S.easing(state));
-    body = stats([[sets, 'sets'], [s.reps, swapped ? s.altPer : s.per], [s.rest, 'sec rest']])
-      + (sets < s.sets ? `<p class="soft">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '')
+    body = stats([[sets, 'sets'], [s.reps, swapped ? s.altPer : s.per], [s.rest, 'sec rest']]) + weights(S.nameOf(s, a), i)
+      + (sets < s.sets ? `<p class="soft easy">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '')
       + (swapped && s.note ? `<p class="soft">${esc(s.note)}</p>` : '') + pics(S.nameOf(s, a));
   }
   if (other) {
-    const why = s.kind === 'cardio' ? 'Or do this instead' : swapped ? 'Or go back to' : s.why || 'Gym packed? Do this instead';
+    const why = s.kind === 'cardio' ? 'Or do this instead' : swapped ? 'Or go back to' : s.why || 'Gym packed? Try this';
     option = `<div class="other"><div><small>${why}</small><b>${esc(other)}</b></div><button data-do="swap" data-i="${i}" aria-label="Swap to ${esc(other)}">Swap</button></div>`;
   } else if (s.kind === 'exercise') option = `<div class="other"><div><small>Gym packed?</small><b>All you need is ${s.needs || 'a yoga mat'}</b></div></div>`;
   return `<div class="what"><h2>${esc(S.nameOf(s, a))}</h2>${body}</div>${option}
@@ -148,7 +154,7 @@ function history() {
   const all = [...state.workouts].sort((a, b) => b.start.localeCompare(a.start));
   return `<section class="pad"><h1>History</h1>${all.length ? all.map(w => `<details class="past" data-id="${esc(w.id)}" ${open === w.id ? 'open' : ''}>
 <summary><b>${esc(S.planOf(w.plan)?.name || w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.steps.length} of ${w.total} done</span></summary>
-<ul>${w.steps.map(s => `<li>${esc(s.name)}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
+<ul>${w.steps.map(s => `<li>${esc(s.name)}${s.weight != null ? ` <b>${s.weight} ${WEIGHTS[s.name] || 'lb'}</b>` : ''}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
 <button class="text" data-do="drop-workout" data-id="${esc(w.id)}">Delete workout</button></details>`).join('')
     : `<div class="empty">${mascot(false)}<p>Finished workouts will show up here.</p></div>`}
 <h2>Backup</h2><p class="soft">Workouts are saved only on this phone. Deleting the app deletes them, so save a backup now and then.</p>
@@ -165,7 +171,7 @@ function render() {
 const go = v => { if (v) view = v; render(); scrollTo(0, 0); };
 
 const does = {
-  home() { if (!S.doneCount(state.active)) { state.active = null; save(); } go('home'); }, // just looking
+  home() { if (!S.doneCount(state.active) && !Object.keys(state.active.weights).length) { state.active = null; save(); } go('home'); }, // just looking
   async pick(d) {
     const a = state.active;
     if (a?.plan !== d.id) {
@@ -179,7 +185,9 @@ const does = {
   },
   jump(d) { slide(+d.i); },
   check(d) {
-    const i = +d.i, on = S.toggle(state, S.planOf(state.active.plan).steps[i].id);
+    const i = +d.i, box = document.getElementById(`w-${i}`);
+    if (box?.value.trim() && S.num(box.value) == null) { toast('That weight does not look right'); box.focus(); return; }
+    const on = S.toggle(state, S.planOf(state.active.plan).steps[i].id);
     save(); paint();
     if (on) slide(S.nextOpen(state.active, i)); else $('.pager').children[i].querySelector('.main').focus({ preventScroll: true });
   },
@@ -213,6 +221,14 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.view) { view = b.dataset.view; go(); } else if (b.dataset.do) does[b.dataset.do](b.dataset);
 });
+main.addEventListener('input', e => {
+  const name = e.target.dataset.w; if (!name) return;
+  e.target.value = e.target.value.replace(/[^\d.,]/g, '');
+  state.active.weights[name] = e.target.value; save();
+});
+main.addEventListener('focusin', e => { if (e.target.dataset.w) e.target.select(); });
+main.addEventListener('focusout', e => { if (e.target.dataset.w) scrollTo(0, 0); }); // iPhones can leave the page shifted after the keyboard closes
+main.addEventListener('keydown', e => { if (e.target.dataset.w && e.key === 'Enter') e.target.blur(); });
 main.addEventListener('change', async e => {
   if (e.target.id !== 'restore' || !e.target.files[0]) return;
   let next;

@@ -1,11 +1,16 @@
 // All data logic. No DOM in here, so it can be tested with plain Node.
-import { PLAN } from './plan.js';
+import { PLAN, WEIGHTS } from './plan.js';
 
 export const KEY = 'emi-workouts';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const fresh = () => ({ v: 2, workouts: [], active: null });
 export const planOf = id => PLAN.find(p => p.id === id);
 
+// "12,5" and "12.5" both work. Blank, nonsense or over 2000 is null.
+export function num(x) {
+  const s = String(x ?? '').trim().replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) && Number(s) <= 2000 ? Math.round(Number(s) * 100) / 100 : null;
+}
 const str = x => String(x ?? '').slice(0, 80);
 const list = x => (Array.isArray(x) ? x : []);
 const date = x => { const t = new Date(x); if (!x || isNaN(t)) throw new Error('Bad date'); return t.toISOString(); };
@@ -34,11 +39,12 @@ export function normalise(d) {
     workouts: d.workouts.map(w => ({
       id: str(w.id) || uid(), plan: planOf(w.plan)?.id ?? null, name: str(w.name) || 'Workout',
       start: date(w.start), end: date(w.end || w.start), total: Number(w.total) || list(w.steps).length,
-      steps: list(w.steps).map(s => ({ name: str(s.name), detail: String(s.detail ?? '').slice(0, 300) })),
+      steps: list(w.steps).map(s => ({ name: str(s.name), detail: String(s.detail ?? '').slice(0, 300), weight: num(s.weight) })),
     })),
     active: plan ? {
       id: str(a.id) || uid(), plan: plan.id, start: date(a.start), last: date(a.last || a.start),
       done: flags(a.done, plan), swap: flags(a.swap, plan),
+      weights: Object.fromEntries(Object.entries(a.weights ?? {}).filter(([n]) => Object.hasOwn(WEIGHTS, n)).map(([n, w]) => [n, String(w ?? '').slice(0, 7)])),
       at: Math.min(Math.max(Math.trunc(Number(a.at)) || 0, 0), plan.steps.length),
     } : null,
   };
@@ -46,10 +52,24 @@ export function normalise(d) {
 
 export function startWorkout(state, id, now = new Date()) {
   const t = now.toISOString();
-  state.active = { id: uid(), plan: id, start: t, last: t, done: {}, swap: {}, at: 0 };
+  state.active = { id: uid(), plan: id, start: t, last: t, done: {}, swap: {}, weights: {}, at: 0 };
 }
 export const doneCount = a => planOf(a.plan).steps.filter(s => a.done[s.id]).length;
 export const nameOf = (step, a) => (a.swap[step.id] && step.alt) || step.name;
+
+// The newest recorded weight for this exercise, from finished workouts. Null if there is none.
+export function lastWeight(state, name) {
+  let best = null;
+  for (const w of state.workouts) {
+    const s = w.steps.find(x => x.name === name && x.weight != null);
+    if (s && (!best || w.start > best.start)) best = { start: w.start, weight: s.weight };
+  }
+  return best ? best.weight : null;
+}
+// What the "This time" box holds: what she typed, or last time's weight if she left it alone.
+export const thisWeight = (state, name) => state.active.weights[name] ?? String(lastWeight(state, name) ?? '');
+// What gets recorded. An emptied box counts as unchanged.
+const recorded = (state, name) => (Object.hasOwn(WEIGHTS, name) ? num(thisWeight(state, name)) ?? lastWeight(state, name) : null);
 
 export function toggle(state, stepId, now = new Date()) {
   const a = state.active;
@@ -70,7 +90,7 @@ export function finishWorkout(state, now = new Date()) {
   const a = state.active, plan = planOf(a.plan);
   const w = {
     id: a.id, plan: plan.id, name: plan.name, start: a.start, end: now.toISOString(), total: plan.steps.length,
-    steps: plan.steps.filter(s => a.done[s.id]).map(s => ({ name: nameOf(s, a), detail: '' })),
+    steps: plan.steps.filter(s => a.done[s.id]).map(s => ({ name: nameOf(s, a), detail: '', weight: recorded(state, nameOf(s, a)) })),
   };
   state.workouts.push(w);
   state.active = null;
