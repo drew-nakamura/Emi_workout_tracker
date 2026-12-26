@@ -64,5 +64,5 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 
 ## Status
 
-- Hosting: GitHub Pages at https://drew-nakamura.github.io/Emi_workout_tracker/. `.github/workflows/pages.yml` tests and deploys `public/` on every push to `main`, so a push reaches Emi's phone. It needs the repo to be public and Pages set to "GitHub Actions".
+- Hosting: GitHub Pages at https://drew-nakamura.github.io/Emi_workout_tracker/. `.github/workflows/pages.yml` tests and deploys `public/` on every push to `main`, so a push reaches Emi's phone. It needs the repo to be public and Pages set to "GitHub Actions". Live since December 2026. After a push, check that the run passed and the live `sw.js` has the new version.
 - The repo is meant to be public: never commit private details. Do not rename it, because that changes the address and she would lose her data.
