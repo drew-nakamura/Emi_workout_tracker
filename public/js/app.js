@@ -56,7 +56,10 @@ const framed = self !== top;
 
 function home() {
   const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active;
-  const cell = d => `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${d.done ? ', worked out' : ''}">${d.date.getDate()}</li>`;
+  const cell = d => {
+    const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || 'Workout').replace('& ', '&\u00a0') : '';
+    return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small>${esc(label)}</small></li>`;
+  };
   return `<section class="hero"><div><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
 <p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${buddy(n > 0)}
 <div class="cal"><div class="names" aria-hidden="true">${days.slice(0, 7).map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>

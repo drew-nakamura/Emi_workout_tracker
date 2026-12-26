@@ -25,7 +25,7 @@ test('calendar is last week and this week, Sunday to Saturday', () => {
   const s = S.fresh(), tue = new Date(2026, 2, 3, 23, 30); // crosses a month
   s.workouts = [did('lower-a', new Date(2026, 1, 22, 0, 5))];
   const w = S.twoWeeks(s, tue);
-  assert.equal(w[0].date.toDateString(), new Date(2026, 1, 22).toDateString()); assert.ok(w[0].done);
+  assert.equal(w[0].date.toDateString(), new Date(2026, 1, 22).toDateString()); assert.ok(w[0].done); assert.equal(w[0].workouts[0].plan, 'lower-a');
   assert.equal(w[13].date.toDateString(), new Date(2026, 2, 7).toDateString());
   assert.ok(w[9].today); assert.ok(!w[9].future); assert.ok(w[10].future);
 });

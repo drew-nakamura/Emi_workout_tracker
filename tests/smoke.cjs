@@ -75,6 +75,17 @@ const server = http.createServer((q, r) => {
       }
     }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'sideways scroll');
+    // Every workout's name fits inside its calendar day, also on a small phone.
+    await p.setViewportSize({ width: 375, height: 647 });
+    await p.evaluate(() => {
+      const s = JSON.parse(localStorage['emi-workouts']), now = new Date();
+      const day = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 7 + n, 12).toISOString();
+      s.workouts.push(...['lower-a', 'upper-a', 'lower-b', 'upper-b', 'lower-b', null].map((plan, i) => ({ id: 't' + i, plan, name: 'Test', start: day(Math.min(i + 1, 5)), steps: [], total: 7 })));
+      localStorage['emi-workouts'] = JSON.stringify(s);
+    });
+    await p.reload();
+    await p.locator('.cal').getByText('Quads').first().waitFor(); await shot('7-calendar');
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.cal li')].filter(x => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight).map(x => x.innerText)), []);
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.waitForFunction(() => navigator.serviceWorker.controller);
     server.closeAllConnections(); await new Promise(r => server.close(r));

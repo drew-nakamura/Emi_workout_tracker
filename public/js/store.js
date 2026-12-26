@@ -94,9 +94,9 @@ export const setsFor = (step, easy) => (easy ? Math.min(step.sets, 2) : step.set
 // Last week and this week, Sunday to Saturday, in the phone's own time zone.
 export function twoWeeks(state, now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth(), first = now.getDate() - now.getDay() - 7;
-  const worked = new Set(state.workouts.map(w => new Date(w.start).toDateString()));
   return Array.from({ length: 14 }, (_, i) => {
     const d = new Date(y, m, first + i), key = d.toDateString();
-    return { date: d, today: key === now.toDateString(), future: d > now, done: worked.has(key) };
+    const workouts = state.workouts.filter(w => new Date(w.start).toDateString() === key).sort((a, b) => a.start.localeCompare(b.start));
+    return { date: d, today: key === now.toDateString(), future: d > now, done: workouts.length > 0, workouts };
   });
 }
