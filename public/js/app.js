@@ -1,6 +1,7 @@
 import * as S from './store.js';
 import { PLAN } from './plan.js';
 import { FIGURES } from './figures.js';
+import { mascot } from './mascot.js';
 
 const $ = s => document.querySelector(s);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -41,18 +42,6 @@ function ask(text, yes) {
   });
 }
 
-// A hydrangea floret: four petals and a gold middle.
-const flower = (x, y, r, c = '#f29ab3') => `<g fill="${c}" stroke="#c99a3c" stroke-width="2">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .62}" cy="${y + b * r * .62}" r="${r * .72}"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * .26}" fill="#e2b64f"/></g>`;
-const buddy = happy => `<svg class="buddy" viewBox="0 0 220 220" aria-hidden="true">
-<ellipse cx="112" cy="207" rx="82" ry="9" fill="#1f3d2e" opacity=".22"/>
-<path d="M70 92C48 20 172 20 150 92" fill="none" stroke="#c99a3c" stroke-width="28" stroke-linecap="round"/>
-<path d="M70 92C48 20 172 20 150 92" fill="none" stroke="#2f6b4a" stroke-width="22" stroke-linecap="round"/>
-<path d="M110 74c50 0 78 32 78 72 0 30-18 58-36 58H68c-18 0-36-28-36-58 0-40 28-72 78-72z" fill="#2f6b4a" stroke="#c99a3c" stroke-width="4"/>
-<path d="M48 130c6-22 18-32 32-37" fill="none" stroke="#7fb08d" stroke-width="8" stroke-linecap="round"/>
-<circle cx="110" cy="148" r="43" fill="#ffe9ee" stroke="#c99a3c" stroke-width="3"/>
-${happy ? '<circle cx="95" cy="142" r="5" fill="#1f3d2e"/><circle cx="125" cy="142" r="5" fill="#1f3d2e"/><path d="M97 156q13 16 26 0z" fill="#1f3d2e"/>'
-    : '<path d="M88 142q7 6 14 0M118 142q7 6 14 0M104 161h12" fill="none" stroke="#1f3d2e" stroke-width="4" stroke-linecap="round"/>'}
-<circle cx="83" cy="156" r="6" fill="#f29ab3"/><circle cx="137" cy="156" r="6" fill="#f29ab3"/>${flower(152, 66, 22)}${flower(176, 92, 14, '#f9c4d1')}</svg>`;
 const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
 const framed = self !== top;
 
@@ -63,7 +52,7 @@ function home() {
     return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => S.planOf(x.plan)?.name || x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small>${esc(label)}</small></li>`;
   };
   return `<section class="hero"><div class="hello"><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
-<p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${buddy(n > 0)}
+<p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${mascot(n > 0)}
 <div class="cal"><div class="names" aria-hidden="true">${days.slice(0, 7).map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>
 <ol aria-label="Last week">${days.slice(0, 7).map(cell).join('')}</ol><ol aria-label="This week">${days.slice(7).map(cell).join('')}</ol></div></section>
 <section class="pad"><h2>Pick a workout</h2>${PLAN.map(p => {
@@ -98,7 +87,7 @@ function card(i) {
   const a = state.active, steps = S.planOf(a.plan).steps, s = steps[i];
   if (!s) {
     const left = steps.filter(x => !a.done[x.id]), n = steps.length - left.length;
-    return `<div class="what end">${buddy(n > 0)}<h2>${left.length ? `${n} of ${steps.length} done` : 'All done!'}</h2>
+    return `<div class="what end">${mascot(n > 0)}<h2>${left.length ? `${n} of ${steps.length} done` : 'All done!'}</h2>
 <p>${left.length ? `Still open: ${esc(left.map(x => S.nameOf(x, a)).join(', '))}.` : 'Everything is checked off.'}</p></div>
 <button class="main" data-do="finish">Finish workout</button><button class="text" data-do="discard">Discard workout</button>`;
   }
@@ -161,7 +150,7 @@ function history() {
 <summary><b>${esc(S.planOf(w.plan)?.name || w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.steps.length} of ${w.total} done</span></summary>
 <ul>${w.steps.map(s => `<li>${esc(s.name)}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
 <button class="text" data-do="drop-workout" data-id="${esc(w.id)}">Delete workout</button></details>`).join('')
-    : `<div class="empty">${buddy(false)}<p>Finished workouts will show up here.</p></div>`}
+    : `<div class="empty">${mascot(false)}<p>Finished workouts will show up here.</p></div>`}
 <h2>Backup</h2><p class="soft">Workouts are saved only on this phone. Deleting the app deletes them, so save a backup now and then.</p>
 ${framed ? '<p class="soft">Saving a backup works in the installed app, not in this preview.</p>' : '<button class="wide" data-do="export">Save a backup</button>'}
 <label class="file" for="restore">Restore from a backup<input id="restore" type="file" accept=".json,application/json"></label></section>`;

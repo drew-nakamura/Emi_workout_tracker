@@ -1,8 +1,8 @@
 // Offline support. VERSION is written by `npm run stamp`; do not edit it by hand.
-const VERSION = 'dc6f826242';
+const VERSION = '31b9c7b982';
 const CACHE = 'emi-' + VERSION;
 // './' and not 'index.html': hosts may redirect the latter, which breaks offline opening.
-const FILES = ['./', './app.css', './js/app.js', './js/store.js', './js/plan.js', './js/figures.js', './img/flowers.jpg', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const FILES = ['./', './app.css', './js/app.js', './js/store.js', './js/plan.js', './js/figures.js', './js/mascot.js', './img/flowers.jpg', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
