@@ -1,4 +1,5 @@
 // Emi's plan, taken from docs/workout-plan.md. Only content lives here.
+// `code` is the plan's own name for the day (Lower A, Upper A...). It is a note for editors and never shown to Emi.
 // `short` is the label inside a calendar day, about 8 letters a line.
 // Step ids are saved while a workout is under way, so do not rename them.
 // Extras: altPer (reps label for the swap), note (shown on the swap's card), why (label above the swap), needs (when there is no swap).
@@ -10,7 +11,7 @@ const cardio = tired => ({
 });
 
 export const PLAN = [
-  { id: 'lower-a', name: 'Quads & hamstrings', short: 'Quads & hams', code: 'Lower A', steps: [
+  { id: 'lower-a', name: 'Quads & Hamstrings', short: 'Quads & Hams', code: 'Lower A', steps: [
     warm([['Leg swings, forward and back', '10 per leg'], ['Bodyweight squats', '10'], ['Bodyweight hip hinges', '10'], ['Alternating reverse lunges', '5 per leg'], ['Ankle rocks', '10 per side']],
       'Then 1–2 lighter practice sets before the first weighted exercise, and a light one before Romanian deadlifts if you need it.'),
     ex('leg-press', 'Leg press', 3, '10–12', 'reps', '120', 'Dumbbell goblet squat'),
@@ -19,7 +20,7 @@ export const PLAN = [
     ex('leg-curl', 'Seated leg curl', 3, '12–15', 'reps', '60–90', 'Lying leg curl machine', { why: 'Machine taken? Do this instead' }),
     ex('leg-extension', 'Leg extension', 3, '12–15', 'reps', '60–90', 'Single-leg leg extension', { altPer: 'per leg', why: 'Or one leg at a time' }),
     cardio(true)] },
-  { id: 'upper-a', name: 'Push & core', short: 'Push & core', code: 'Upper A', steps: [
+  { id: 'upper-a', name: 'Chest, Shoulders & Core', short: 'Chest & Core', code: 'Upper A', steps: [
     warm([['Arm circles', '10 each way'], ['Arm swings across chest', '10'], ['Wall slides', '10'], ['Wall scapular push-ups', '10'], ['Standing thoracic rotations', '8 per side']],
       'Then 1–2 lighter practice sets before chest press, and a light one before shoulder press if you need it.'),
     ex('chest-press', 'Machine chest press', 3, '10–12', 'reps', '90', 'Knee push-ups', { note: 'Do regular push-ups if these feel easy.' }),
@@ -28,7 +29,7 @@ export const PLAN = [
     ex('dead-bug', 'Dead bug', 3, '10', 'per side', '30–60'),
     ex('plank', 'Plank', 3, '20–40', 'seconds', '30–60'),
     cardio(false)] },
-  { id: 'lower-b', name: 'Glutes, abductors & calves', short: 'Glutes & calves', code: 'Lower B', steps: [
+  { id: 'lower-b', name: 'Glutes, Abductors & Calves', short: 'Glutes & Calves', code: 'Lower B', steps: [
     warm([['Hip circles', '8 each way per leg'], ['Leg swings, side to side', '10 per leg'], ['Bodyweight glute bridges', '12'], ['Lateral steps or light band walks', '10 each way'], ['Bodyweight calf raises', '12']],
       'Then 1–2 lighter practice sets before hip thrusts, and a light one before any weighted move that is new to you.'),
     ex('hip-thrust', 'Hip thrust machine', 3, '10–12', 'reps', '120', 'Dumbbell glute bridge on mat'),
@@ -37,7 +38,7 @@ export const PLAN = [
     ex('hyperextension', 'Glute-focused hyperextension', 2, '12–15', 'reps', '60–90', 'Prone bent-knee hip extension on mat', { altPer: 'per leg' }),
     ex('calf-raise', 'Standing calf raise machine', 3, '12–15', 'reps', '60', 'Standing dumbbell calf raise'),
     cardio(true)] },
-  { id: 'upper-b', name: 'Pull & core', short: 'Pull & core', code: 'Upper B', steps: [
+  { id: 'upper-b', name: 'Back & Core', short: 'Back & Core', code: 'Upper B', steps: [
     warm([['Arm circles', '10 each way'], ['Shoulder blade squeezes', '10'], ['Light band pull-aparts', '12'], ['Cat-cow', '8'], ['Thoracic open-book rotations', '8 per side']],
       'Then 1–2 lighter practice sets before lat pulldowns, and a light one before rows if you need it.'),
     ex('lat-pulldown', 'Lat pulldown', 3, '10–12', 'reps', '90', 'Pull-up', { note: 'Using assistance is fine. If it is too hard, go back to the pulldown.' }),

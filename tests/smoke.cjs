@@ -22,6 +22,7 @@ const server = http.createServer((q, r) => {
     const tick = async i => { await at(i); await p.locator('article').nth(i).locator('.main').click(); };
     await p.goto(`http://localhost:${server.address().port}/`);
     assert.equal(await p.locator('.cal li').count(), 14);
+    assert.doesNotMatch(await p.innerText('body'), /(Upper|Lower) [AB]|Push|Pull/); // plan jargon stays out of her app
     await shot('1-home');
     await p.locator('.pick').first().click();
     await at(0); await shot('2-warmup');

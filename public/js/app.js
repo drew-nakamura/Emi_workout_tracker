@@ -60,7 +60,7 @@ function home() {
   const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active;
   const cell = d => {
     const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || 'Workout').replace('& ', '&\u00a0') : '';
-    return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small>${esc(label)}</small></li>`;
+    return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => S.planOf(x.plan)?.name || x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small>${esc(label)}</small></li>`;
   };
   return `<section class="hero"><div class="hello"><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
 <p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${buddy(n > 0)}
@@ -69,7 +69,7 @@ function home() {
 <section class="pad"><h2>Pick a workout</h2>${PLAN.map(p => {
     const on = a?.plan === p.id, tag = on ? 'Continue' : '';
     return `<button class="pick ${tag ? 'hot' : ''}" data-do="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>
-<small>${on ? `${S.doneCount(a)} of ${p.steps.length} done` : `${p.code}, ${p.steps.length - 2} exercises`}</small></span>${tag ? `<em>${tag}</em>` : ''}</button>`;
+<small>${on ? `${S.doneCount(a)} of ${p.steps.length} done` : `${p.steps.length - 2} exercises`}</small></span>${tag ? `<em>${tag}</em>` : ''}</button>`;
   }).join('')}
 <details class="tips"><summary>Tips from the plan</summary><ul>
 <li>Pick a weight that leaves 2–3 more reps in you. Start light while learning.</li>
@@ -158,7 +158,7 @@ addEventListener('resize', () => {
 function history() {
   const all = [...state.workouts].sort((a, b) => b.start.localeCompare(a.start));
   return `<section class="pad"><h1>History</h1>${all.length ? all.map(w => `<details class="past" data-id="${esc(w.id)}" ${open === w.id ? 'open' : ''}>
-<summary><b>${esc(w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.steps.length} of ${w.total} done</span></summary>
+<summary><b>${esc(S.planOf(w.plan)?.name || w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.steps.length} of ${w.total} done</span></summary>
 <ul>${w.steps.map(s => `<li>${esc(s.name)}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
 <button class="text" data-do="drop-workout" data-id="${esc(w.id)}">Delete workout</button></details>`).join('')
     : `<div class="empty">${buddy(false)}<p>Finished workouts will show up here.</p></div>`}

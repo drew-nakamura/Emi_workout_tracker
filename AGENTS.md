@@ -50,6 +50,7 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 - Look: Emi chose a pink hydrangea picture with sage leaves and gold outlines (`public/img/flowers.jpg`). It is one light palette, set at the top of `app.css`. Drew wants the colors kept apart, so text never sits straight on the flowers.
 - Exercise pictures are in `js/figures.js`, keyed by exercise name: stick figures from joint positions, start and finish, or one for a hold. A new or renamed exercise or swap needs one, and a test checks. `npm run figures` puts them all on one sheet; look at it after any change.
 - Drew does not want heel-slide hamstring curls. They are left out of `docs/workout-plan.md`.
+- Names: Emi sees only muscle names, in title case. The plan's own names are for editors: Lower A = Quads & Hamstrings, Upper A (push) = Chest, Shoulders & Core, Lower B = Glutes, Abductors & Calves, Upper B (pull) = Back & Core.
 - Drew asked for check-off only for now. No weights, set-by-set logging, timers or routine editor.
 - The plan's beginner weeks are built in: 2 sets of everything until 14 days after her first workout.
 - She can finish at any point. If steps are open, `ask()` checks first; even with nothing checked it counts as a workout day.
