@@ -35,7 +35,6 @@ test('check, swap, next step and finish', () => {
   S.toggle(s, 'rdl'); S.swap(s, 'leg-press'); S.toggle(s, 'leg-press');
   assert.equal(S.nextOpen(s.active, 1), 3); assert.equal(S.nextOpen(s.active, 6), 7);
   assert.deepEqual(S.finishWorkout(s).steps.map(x => x.name), ['Dumbbell goblet squat', 'Romanian deadlift']);
-  assert.equal(S.nextUp(s), 'upper-a');
 });
 test('a forgotten workout is saved on the day it happened', () => {
   const s = S.fresh(), mon = new Date(2026, 2, 2, 18);
@@ -43,7 +42,6 @@ test('a forgotten workout is saved on the day it happened', () => {
   assert.equal(S.settle(s, new Date(2026, 2, 2, 20)), false);
   assert.equal(S.settle(s, new Date(2026, 2, 4, 9)), true);
   assert.equal(s.active, null); assert.equal(s.workouts[0].end, mon.toISOString());
-  assert.equal(S.nextUp(s), 'lower-a');
 });
 test('two sets for the first two weeks, then the full plan', () => {
   const s = S.fresh(), step = PLAN[0].steps[1], now = new Date(2026, 2, 20);

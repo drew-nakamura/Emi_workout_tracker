@@ -41,7 +41,7 @@ const server = http.createServer((q, r) => {
     await btn('Finish workout').click();
     await p.getByText('Nice work, Emi').waitFor();
     assert.equal(await p.locator('.cal .done.now').count(), 1);
-    assert.match(await p.locator('.pick.hot').textContent(), /Push & core/);
+    assert.equal(await p.locator('.pick.hot').count(), 0); // no workout is pushed over another
     await btn('History').click(); await p.locator('summary').click();
     await p.getByText('Dumbbell goblet squat').waitFor(); await shot('5-history');
     const [dl] = await Promise.all([p.waitForEvent('download'), btn('Save a backup').click()]);

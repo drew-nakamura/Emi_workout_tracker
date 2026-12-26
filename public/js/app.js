@@ -55,14 +55,14 @@ const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-
 const framed = self !== top;
 
 function home() {
-  const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active, next = S.nextUp(state);
+  const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active;
   const cell = d => `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${d.done ? ', worked out' : ''}">${d.date.getDate()}</li>`;
   return `<section class="hero"><div><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
 <p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${buddy(n > 0)}
 <div class="cal"><div class="names" aria-hidden="true">${days.slice(0, 7).map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>
 <ol aria-label="Last week">${days.slice(0, 7).map(cell).join('')}</ol><ol aria-label="This week">${days.slice(7).map(cell).join('')}</ol></div></section>
 <section class="pad"><h2>Pick a workout</h2>${PLAN.map(p => {
-    const on = a?.plan === p.id, tag = on ? 'Continue' : !a && p.id === next ? 'Next up' : '';
+    const on = a?.plan === p.id, tag = on ? 'Continue' : '';
     return `<button class="pick ${tag ? 'hot' : ''}" data-do="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>
 <small>${on ? `${S.doneCount(a)} of ${p.steps.length} done` : `${p.code}, ${p.steps.length - 2} exercises`}</small></span>${tag ? `<em>${tag}</em>` : ''}</button>`;
   }).join('')}

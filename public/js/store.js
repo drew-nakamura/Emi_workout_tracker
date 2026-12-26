@@ -92,11 +92,6 @@ export function easing(state, now = new Date()) {
 }
 export const setsFor = (step, easy) => (easy ? Math.min(step.sets, 2) : step.sets);
 
-// The one after whichever she did last.
-export function nextUp(state) {
-  const last = state.workouts.filter(w => w.plan).sort((a, b) => b.start.localeCompare(a.start))[0];
-  return PLAN[last ? (PLAN.findIndex(p => p.id === last.plan) + 1) % PLAN.length : 0].id;
-}
 // Last week and this week, Sunday to Saturday, in the phone's own time zone.
 export function twoWeeks(state, now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth(), first = now.getDate() - now.getDay() - 7;
