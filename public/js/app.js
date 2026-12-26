@@ -78,7 +78,7 @@ function home() {
 
 function workout() {
   const p = S.planOf(state.active.plan);
-  return `<header class="bar"><button class="back" data-do="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button><p class="count"></p><button data-do="jump" data-i="${p.steps.length}">Finish</button></header>
+  return `<header class="bar"><button class="back" data-do="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button><p class="count"></p><button data-do="finish">Finish</button></header>
 <section class="preview"></section>
 <div class="pager" aria-label="Workout steps">${p.steps.map(() => '<article></article>').join('')}<article></article></div>`;
 }
@@ -96,7 +96,7 @@ function card(i) {
     const left = steps.filter(x => !a.done[x.id]), n = steps.length - left.length;
     return `<div class="what end">${buddy(n > 0)}<h2>${left.length ? `${n} of ${steps.length} done` : 'All done!'}</h2>
 <p>${left.length ? `Still open: ${esc(left.map(x => S.nameOf(x, a)).join(', '))}.` : 'Everything is checked off.'}</p></div>
-<button class="main" data-do="finish" ${n ? '' : 'disabled'}>Finish workout</button><button class="text" data-do="discard">Discard workout</button>`;
+<button class="main" data-do="finish">Finish workout</button><button class="text" data-do="discard">Discard workout</button>`;
   }
   const swapped = !!a.swap[s.id] && !!s.alt, other = swapped ? s.name : s.alt, done = !!a.done[s.id];
   let body, option = '';
@@ -193,7 +193,13 @@ const does = {
     S.swap(state, S.planOf(state.active.plan).steps[d.i].id); save(); paint();
     $('.pager').children[d.i].querySelector('[data-do=swap]').focus({ preventScroll: true });
   },
-  finish() { if (S.finishWorkout(state)) { save(); go('home'); toast(canSave ? 'Workout saved' : 'Could not save on this phone'); } },
+  async finish() {
+    const n = S.doneCount(state.active), left = S.planOf(state.active.plan).steps.length - n;
+    const text = n ? `Not everything is done yet: ${left} ${left > 1 ? 'steps are' : 'step is'} still open. Are you sure you want to finish?`
+      : 'Nothing is checked off yet. Are you sure you want to finish? Today will still count as a workout day.';
+    if (left && !await ask(text, 'Finish anyway')) return;
+    S.finishWorkout(state); save(); go('home'); toast(canSave ? 'Workout saved' : 'Could not save on this phone');
+  },
   async discard() { if (await ask('Discard this workout? It will not be saved.', 'Discard')) { state.active = null; save(); go('home'); } },
   async 'drop-workout'(d) {
     if (!await ask('Delete this workout for good?', 'Delete')) return;

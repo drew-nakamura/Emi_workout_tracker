@@ -31,10 +31,15 @@ test('calendar is last week and this week, Sunday to Saturday', () => {
 });
 test('check, swap, next step and finish', () => {
   const s = S.fresh(); S.startWorkout(s, 'lower-a');
-  assert.equal(S.finishWorkout(s), null); assert.ok(s.active);
   S.toggle(s, 'rdl'); S.swap(s, 'leg-press'); S.toggle(s, 'leg-press');
   assert.equal(S.nextOpen(s.active, 1), 3); assert.equal(S.nextOpen(s.active, 6), 7);
   assert.deepEqual(S.finishWorkout(s).steps.map(x => x.name), ['Dumbbell goblet squat', 'Romanian deadlift']);
+});
+test('finishing with nothing checked counts, but forgetting an untouched one does not', () => {
+  const s = S.fresh(), mon = new Date(2026, 2, 2, 18);
+  S.startWorkout(s, 'lower-a', mon); S.settle(s, new Date(2026, 2, 4)); assert.equal(s.workouts.length, 0); assert.equal(s.active, null);
+  S.startWorkout(s, 'lower-a', mon); S.finishWorkout(s, mon);
+  assert.equal(s.workouts[0].steps.length, 0); assert.deepEqual(S.normalise(JSON.parse(JSON.stringify(s))), s);
 });
 test('a forgotten workout is saved on the day it happened', () => {
   const s = S.fresh(), mon = new Date(2026, 2, 2, 18);

@@ -68,7 +68,6 @@ export function nextOpen(a, from) {
 }
 export function finishWorkout(state, now = new Date()) {
   const a = state.active, plan = planOf(a.plan);
-  if (!doneCount(a)) return null;
   const w = {
     id: a.id, plan: plan.id, name: plan.name, start: a.start, end: now.toISOString(), total: plan.steps.length,
     steps: plan.steps.filter(s => a.done[s.id]).map(s => ({ name: nameOf(s, a), detail: '' })),
@@ -81,7 +80,7 @@ export function finishWorkout(state, now = new Date()) {
 export function settle(state, now = new Date()) {
   const a = state.active;
   if (!a || now - new Date(a.last) < 12 * 3600e3) return false;
-  if (!finishWorkout(state, new Date(a.last))) state.active = null;
+  if (doneCount(a)) finishWorkout(state, new Date(a.last)); else state.active = null;
   return true;
 }
 

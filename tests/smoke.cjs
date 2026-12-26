@@ -36,6 +36,7 @@ const server = http.createServer((q, r) => {
     await p.locator('.pick').first().click(); await at(3);
     for (let i = 3; i < 7; i++) await tick(i);
     await at(7); await p.getByText('Still open: Romanian deadlift.').waitFor(); await shot('4-finish');
+    await btn('Finish workout').click(); await p.getByText('1 step is still open').waitFor(); await btn('Cancel').click();
     await p.locator('.preview li button').nth(2).click(); await tick(2);
     await at(7); await p.getByText('All done!').waitFor();
     await btn('Finish workout').click();
@@ -51,6 +52,11 @@ const server = http.createServer((q, r) => {
     await p.setInputFiles('#restore', backup); await p.locator('dialog .yes').click();
     await p.getByText('Backup restored').waitFor();
     await btn('Home').click();
+    // Finishing early asks first, even with nothing checked.
+    await p.locator('.pick').nth(1).click(); await btn('Finish').click();
+    await p.getByText('Nothing is checked off yet').waitFor(); await shot('4b-early');
+    await btn('Finish anyway').click(); await btn('History').click();
+    await p.getByText('0 of 7 done').waitFor(); await btn('Home').click();
     // Nothing may be cut off, on a small phone or a usual one.
     for (const size of [{ width: 375, height: 647 }, { width: 390, height: 763 }]) {
       await p.setViewportSize(size);
