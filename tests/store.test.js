@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import * as S from '../public/js/store.js';
 import { PLAN } from '../public/js/plan.js';
+import { FIGURES, problems } from '../public/js/figures.js';
 import { version, stamped } from '../tools/stamp.js';
 
 const did = (plan, d) => ({ id: plan, plan, name: 'A', start: d.toISOString(), end: d.toISOString(), total: 1, steps: [{ name: 'x', detail: '' }] });
@@ -16,10 +17,14 @@ test('the plan matches the document: 14, 14, 14 and 16 sets', () => {
       const row = doc.split('\n').find(l => l.startsWith(`| ${s.name} |`));
       assert.ok(row, s.name);
       const [, , alt, sets, reps, rest] = row.split('|').map(x => x.trim());
-      if (s.alt) assert.ok(alt.toLowerCase().includes(s.alt.toLowerCase()), s.alt); else assert.match(alt, /^Same/);
+      if (s.alt) assert.ok(alt.toLowerCase().includes(s.alt.toLowerCase()), s.alt); else assert.match(alt, /^(Same|—)/);
       assert.equal(Number(sets), s.sets); assert.ok(reps.startsWith(s.reps), s.name); assert.equal(rest, `${s.rest} sec`);
     }
   }
+});
+test('every exercise and swap has a picture, and no pose bends the body wrong', () => {
+  for (const s of PLAN.flatMap(p => p.steps).filter(x => x.kind === 'exercise')) for (const n of [s.name, s.alt]) if (n) assert.ok(FIGURES[n], n);
+  assert.deepEqual(problems, []);
 });
 test('calendar is last week and this week, Sunday to Saturday', () => {
   const s = S.fresh(), tue = new Date(2026, 2, 3, 23, 30); // crosses a month

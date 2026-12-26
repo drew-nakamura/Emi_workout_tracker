@@ -1,7 +1,8 @@
 // Emi's plan, taken from docs/workout-plan.md. Only content lives here.
 // `short` is the label inside a calendar day, about 8 letters a line.
 // Step ids are saved while a workout is under way, so do not rename them.
-const ex = (id, name, sets, reps, per, rest, alt = null, altPer = per) => ({ id, kind: 'exercise', name, sets, reps, per, rest, alt, altPer });
+// Extras: altPer (reps label for the swap), note (shown on the swap's card), why (label above the swap), needs (when there is no swap).
+const ex = (id, name, sets, reps, per, rest, alt = null, extra = {}) => ({ id, kind: 'exercise', name, sets, reps, per, rest, alt, altPer: per, ...extra });
 const warm = (moves, practice) => ({ id: 'warmup', kind: 'warmup', name: 'Warm-up', moves: [['Easy bike or treadmill walk', '5 min'], ...moves], practice });
 const cardio = tired => ({
   id: 'cardio', kind: 'cardio', name: 'Treadmill walk', alt: 'StairMaster',
@@ -15,13 +16,13 @@ export const PLAN = [
     ex('leg-press', 'Leg press', 3, '10–12', 'reps', '120', 'Dumbbell goblet squat'),
     ex('rdl', 'Romanian deadlift', 3, '10–12', 'reps', '120', 'Dumbbell Romanian deadlift'),
     ex('split-squat', 'Bulgarian split squat', 2, '8–10', 'per leg', '90', 'Dumbbell stationary split squat'),
-    ex('leg-curl', 'Seated leg curl', 3, '12–15', 'reps', '60–90', 'Lying resistance band leg curl'),
-    ex('leg-extension', 'Leg extension', 3, '12–15', 'reps', '60–90', 'Seated resistance band leg extension'),
+    ex('leg-curl', 'Seated leg curl', 3, '12–15', 'reps', '60–90', 'Lying leg curl machine', { why: 'Machine taken? Do this instead' }),
+    ex('leg-extension', 'Leg extension', 3, '12–15', 'reps', '60–90', 'Single-leg leg extension', { altPer: 'per leg', why: 'Or one leg at a time' }),
     cardio(true)] },
   { id: 'upper-a', name: 'Push & core', short: 'Push & core', code: 'Upper A', steps: [
     warm([['Arm circles', '10 each way'], ['Arm swings across chest', '10'], ['Wall slides', '10'], ['Wall scapular push-ups', '10'], ['Standing thoracic rotations', '8 per side']],
       'Then 1–2 lighter practice sets before chest press, and a light one before shoulder press if you need it.'),
-    ex('chest-press', 'Machine chest press', 3, '10–12', 'reps', '90', 'Dumbbell floor press'),
+    ex('chest-press', 'Machine chest press', 3, '10–12', 'reps', '90', 'Knee push-ups', { note: 'Do regular push-ups if these feel easy.' }),
     ex('shoulder-press', 'Dumbbell shoulder press', 3, '10–12', 'reps', '90', 'Standing dumbbell shoulder press'),
     ex('lateral-raise', 'Dumbbell lateral raise', 2, '12–15', 'reps', '60', 'Standing dumbbell lateral raise'),
     ex('dead-bug', 'Dead bug', 3, '10', 'per side', '30–60'),
@@ -32,16 +33,16 @@ export const PLAN = [
       'Then 1–2 lighter practice sets before hip thrusts, and a light one before any weighted move that is new to you.'),
     ex('hip-thrust', 'Hip thrust machine', 3, '10–12', 'reps', '120', 'Dumbbell glute bridge on mat'),
     ex('reverse-lunge', 'Dumbbell reverse lunge', 3, '10', 'per leg', '90', 'Bodyweight reverse lunge'),
-    ex('hip-abduction', 'Hip abduction machine', 3, '12–15', 'reps', '60–90', 'Banded side-lying hip abduction', 'per leg'),
-    ex('hyperextension', 'Glute-focused hyperextension', 2, '12–15', 'reps', '60–90', 'Prone bent-knee hip extension on mat', 'per leg'),
+    ex('hip-abduction', 'Hip abduction machine', 3, '12–15', 'reps', '60–90', 'Side-lying hip abduction', { altPer: 'per leg', note: 'Best with a band. Or hold a light plate on your outer thigh.' }),
+    ex('hyperextension', 'Glute-focused hyperextension', 2, '12–15', 'reps', '60–90', 'Prone bent-knee hip extension on mat', { altPer: 'per leg' }),
     ex('calf-raise', 'Standing calf raise machine', 3, '12–15', 'reps', '60', 'Standing dumbbell calf raise'),
     cardio(true)] },
   { id: 'upper-b', name: 'Pull & core', short: 'Pull & core', code: 'Upper B', steps: [
     warm([['Arm circles', '10 each way'], ['Shoulder blade squeezes', '10'], ['Light band pull-aparts', '12'], ['Cat-cow', '8'], ['Thoracic open-book rotations', '8 per side']],
       'Then 1–2 lighter practice sets before lat pulldowns, and a light one before rows if you need it.'),
-    ex('lat-pulldown', 'Lat pulldown', 3, '10–12', 'reps', '90', 'Kneeling resistance band lat pulldown'),
-    ex('cable-row', 'Seated cable row', 3, '10–12', 'reps', '90', 'Seated resistance band row'),
-    ex('db-row', 'Dumbbell row', 2, '10–12', 'per side', '90', 'Single-arm dumbbell row'),
+    ex('lat-pulldown', 'Lat pulldown', 3, '10–12', 'reps', '90', 'Pull-up', { note: 'Using assistance is fine. If it is too hard, go back to the pulldown.' }),
+    ex('cable-row', 'Seated cable row', 3, '10–12', 'reps', '90', 'Dumbbell row', { altPer: 'per side', note: 'The next exercise is this row too, so use the cable if it is free.' }),
+    ex('db-row', 'Dumbbell row', 2, '10–12', 'per side', '90', null, { needs: 'a dumbbell and a bench' }),
     ex('face-pull', 'Cable face pull', 2, '12–15', 'reps', '60', 'Resistance band face pull'),
     ex('reverse-crunch', 'Reverse crunch', 3, '12–15', 'reps', '30–60'),
     ex('side-plank', 'Side plank', 3, '20–30', 'sec per side', '30–60'),

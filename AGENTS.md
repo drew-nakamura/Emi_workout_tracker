@@ -47,7 +47,9 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 
 - Home: calendar of last week and this week (Sunday to Saturday), with the workout's `short` name inside each day she trained, then the four workouts named by focus. All four look equal, because Drew wants her to choose freely. Only one in progress stands out, marked "Continue".
 - Workout: a strip of squares on top, scrolled left to right, previews every step and doubles as navigation. It follows the current step. Below it, one swipeable card per step: warm-up, exercises, cardio, finish. Each shows sets, reps and rest, a swap for when the gym is packed, and one big check-off button.
-- Exercise pictures are placeholders (`pics` in `app.js`): start and finish, or one for a hold. Drew wants clear stick figures on the right machine, for both the exercise and its swap, but only once the exercise list is final. It is still changing, so do not draw them yet.
+- Look: Emi chose a pink hydrangea picture with sage leaves and gold outlines (`public/img/flowers.jpg`). It is one light palette, set at the top of `app.css`. Drew wants the colors kept apart, so text never sits straight on the flowers.
+- Exercise pictures are in `js/figures.js`, keyed by exercise name: stick figures from joint positions, start and finish, or one for a hold. A new or renamed exercise or swap needs one, and a test checks. `npm run figures` puts them all on one sheet; look at it after any change.
+- Drew does not want heel-slide hamstring curls. They are left out of `docs/workout-plan.md`.
 - Drew asked for check-off only for now. No weights, set-by-set logging, timers or routine editor.
 - The plan's beginner weeks are built in: 2 sets of everything until 14 days after her first workout.
 - She can finish at any point. If steps are open, `ask()` checks first; even with nothing checked it counts as a workout day.

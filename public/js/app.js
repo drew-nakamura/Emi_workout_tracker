@@ -1,5 +1,6 @@
 import * as S from './store.js';
 import { PLAN } from './plan.js';
+import { FIGURES } from './figures.js';
 
 const $ = s => document.querySelector(s);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -40,17 +41,18 @@ function ask(text, yes) {
   });
 }
 
+// A hydrangea floret: four petals and a gold middle.
+const flower = (x, y, r, c = '#f29ab3') => `<g fill="${c}" stroke="#c99a3c" stroke-width="2">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .62}" cy="${y + b * r * .62}" r="${r * .72}"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * .26}" fill="#e2b64f"/></g>`;
 const buddy = happy => `<svg class="buddy" viewBox="0 0 220 220" aria-hidden="true">
-<ellipse cx="112" cy="207" rx="82" ry="9" fill="#a8321a"/>
-<path d="M70 92C48 20 172 20 150 92" fill="none" stroke="#2b1230" stroke-width="24" stroke-linecap="round"/>
-<path d="M72 70C74 34 128 26 143 52" fill="none" stroke="#6b4673" stroke-width="5" stroke-linecap="round"/>
-<path d="M110 74c50 0 78 32 78 72 0 30-18 58-36 58H68c-18 0-36-28-36-58 0-40 28-72 78-72z" fill="#2b1230"/>
-<path d="M48 128c6-22 22-34 42-38" fill="none" stroke="#6b4673" stroke-width="8" stroke-linecap="round"/>
-<circle cx="110" cy="148" r="43" fill="#ffd9e2"/>
-${happy ? '<circle cx="95" cy="142" r="5" fill="#2b1230"/><circle cx="125" cy="142" r="5" fill="#2b1230"/><path d="M97 156q13 16 26 0z" fill="#2b1230"/>'
-    : '<path d="M88 142q7 6 14 0M118 142q7 6 14 0M104 161h12" fill="none" stroke="#2b1230" stroke-width="4" stroke-linecap="round"/>'}
-<circle cx="83" cy="156" r="6" fill="#ff9c9c"/><circle cx="137" cy="156" r="6" fill="#ff9c9c"/></svg>`;
-
+<ellipse cx="112" cy="207" rx="82" ry="9" fill="#1f3d2e" opacity=".22"/>
+<path d="M70 92C48 20 172 20 150 92" fill="none" stroke="#c99a3c" stroke-width="28" stroke-linecap="round"/>
+<path d="M70 92C48 20 172 20 150 92" fill="none" stroke="#2f6b4a" stroke-width="22" stroke-linecap="round"/>
+<path d="M110 74c50 0 78 32 78 72 0 30-18 58-36 58H68c-18 0-36-28-36-58 0-40 28-72 78-72z" fill="#2f6b4a" stroke="#c99a3c" stroke-width="4"/>
+<path d="M48 130c6-22 18-32 32-37" fill="none" stroke="#7fb08d" stroke-width="8" stroke-linecap="round"/>
+<circle cx="110" cy="148" r="43" fill="#ffe9ee" stroke="#c99a3c" stroke-width="3"/>
+${happy ? '<circle cx="95" cy="142" r="5" fill="#1f3d2e"/><circle cx="125" cy="142" r="5" fill="#1f3d2e"/><path d="M97 156q13 16 26 0z" fill="#1f3d2e"/>'
+    : '<path d="M88 142q7 6 14 0M118 142q7 6 14 0M104 161h12" fill="none" stroke="#1f3d2e" stroke-width="4" stroke-linecap="round"/>'}
+<circle cx="83" cy="156" r="6" fill="#f29ab3"/><circle cx="137" cy="156" r="6" fill="#f29ab3"/>${flower(152, 66, 22)}${flower(176, 92, 14, '#f9c4d1')}</svg>`;
 const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
 const framed = self !== top;
 
@@ -60,7 +62,7 @@ function home() {
     const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || 'Workout').replace('& ', '&\u00a0') : '';
     return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small>${esc(label)}</small></li>`;
   };
-  return `<section class="hero"><div><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
+  return `<section class="hero"><div class="hello"><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
 <p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${buddy(n > 0)}
 <div class="cal"><div class="names" aria-hidden="true">${days.slice(0, 7).map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>
 <ol aria-label="Last week">${days.slice(0, 7).map(cell).join('')}</ol><ol aria-label="This week">${days.slice(7).map(cell).join('')}</ol></div></section>
@@ -90,8 +92,7 @@ function preview() {
   return `<h1>${esc(p.name)}</h1><ol>${p.steps.map((s, i) => `<li><button data-do="jump" data-i="${i}" class="${a.done[s.id] ? 'ok' : ''}" ${i === a.at ? 'aria-current="step"' : ''} aria-label="${esc(S.nameOf(s, a))}${a.done[s.id] ? ', done' : ''}">
 <i>${a.done[s.id] ? check : i + 1}</i><span>${esc(s.kind === 'cardio' ? 'Cardio' : S.nameOf(s, a))}</span></button></li>`).join('')}</ol>`;
 }
-// Stand-ins until the exercises are final: start and finish positions, or one for a hold.
-const pics = name => `<div class="pics">${(/plank/i.test(name) ? ['Hold'] : ['Start', 'Finish']).map(p => `<figure><div>Picture coming soon</div><figcaption>${p}</figcaption></figure>`).join('')}</div>`;
+const pics = name => `<div class="pics">${(FIGURES[name] || []).map(p => `<figure>${p.svg}<figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}</div>`;
 const stats = x => `<dl class="stats">${x.map(([big, small]) => `<div><dd>${big}</dd><dt>${small}</dt></div>`).join('')}</dl>`;
 function card(i) {
   const a = state.active, steps = S.planOf(a.plan).steps, s = steps[i];
@@ -110,12 +111,13 @@ function card(i) {
   } else {
     const sets = S.setsFor(s, S.easing(state));
     body = stats([[sets, 'sets'], [s.reps, swapped ? s.altPer : s.per], [s.rest, 'sec rest']])
-      + (sets < s.sets ? `<p class="soft">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '') + pics(S.nameOf(s, a));
+      + (sets < s.sets ? `<p class="soft">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '')
+      + (swapped && s.note ? `<p class="soft">${esc(s.note)}</p>` : '') + pics(S.nameOf(s, a));
   }
   if (other) {
-    const why = s.kind === 'cardio' ? 'Or do this instead' : swapped ? 'Or go back to' : 'Gym packed? Do this instead';
+    const why = s.kind === 'cardio' ? 'Or do this instead' : swapped ? 'Or go back to' : s.why || 'Gym packed? Do this instead';
     option = `<div class="other"><div><small>${why}</small><b>${esc(other)}</b></div><button data-do="swap" data-i="${i}" aria-label="Swap to ${esc(other)}">Swap</button></div>`;
-  } else if (s.kind === 'exercise') option = '<div class="other"><div><small>Gym packed?</small><b>All you need is a yoga mat</b></div></div>';
+  } else if (s.kind === 'exercise') option = `<div class="other"><div><small>Gym packed?</small><b>All you need is ${s.needs || 'a yoga mat'}</b></div></div>`;
   return `<div class="what"><h2>${esc(S.nameOf(s, a))}</h2>${body}</div>${option}
 <button class="main ${done ? 'ok' : ''}" data-do="check" data-i="${i}" aria-pressed="${done}">${check}${done ? 'Done' : 'Check off'}</button>`;
 }

@@ -1,7 +1,7 @@
 // Uses the real app in a phone-sized browser. SHOTS=folder also saves screenshots.
 const { chromium, devices } = require('playwright'), assert = require('assert'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../public');
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
 const server = http.createServer((q, r) => {
   const f = path.join(root, q.url === '/' ? 'index.html' : path.normalize(q.url.split('?')[0]));
   if (!fs.existsSync(f)) return r.writeHead(404).end();

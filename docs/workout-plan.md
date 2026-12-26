@@ -2,9 +2,9 @@
 
 **Goal:** Lower-body development, balanced upper-body strength, core stability, and cardiovascular fitness.
 
-**Frequency:** 4 days per week. Aim for approximately 60 minutes of warm-up and resistance training, followed by 30 minutes of easy cardio. Choose either the standard exercise or its non-machine alternative, not both.
+**Frequency:** 4 days per week. Aim for approximately 60 minutes of warm-up and resistance training, followed by 30 minutes of easy cardio. Choose either the standard exercise or its yoga mat alternative, not both.
 
-**Equipment for alternatives:** Yoga mat, dumbbells, resistance bands, and secure band anchors where needed.
+**Equipment for alternatives:** Yoga mat, dumbbells, resistance bands, weight plate, and pull-up bar. The yoga mat alternative column includes non-machine exercises even when a mat is not needed. Where no suitable mat option is listed, a machine substitute may be provided.
 
 ## Weekly Schedule
 
@@ -32,13 +32,13 @@
 
 ### Resistance training
 
-| Standard exercise | Non-machine alternative | Sets | Reps | Rest |
+| Standard exercise | Yoga mat alternative | Sets | Reps | Rest |
 |---|---|---:|---|---|
 | Leg press | Dumbbell goblet squat | 3 | 10–12 | 120 sec |
 | Romanian deadlift | Dumbbell Romanian deadlift | 3 | 10–12 | 120 sec |
 | Bulgarian split squat | Dumbbell stationary split squat | 2 | 8–10 per leg | 90 sec |
-| Seated leg curl | Lying resistance band leg curl | 3 | 12–15 | 60–90 sec |
-| Leg extension | Seated resistance band leg extension | 3 | 12–15 | 60–90 sec |
+| Seated leg curl | Lying leg curl machine | 3 | 12–15 | 60–90 sec |
+| Leg extension | No direct mat equivalent — single-leg leg extension machine (or single-leg on the standard machine) | 3 | 12–15 | 60–90 sec |
 
 **Total:** 14 working sets.
 
@@ -60,9 +60,9 @@
 
 ### Resistance training
 
-| Standard exercise | Non-machine alternative | Sets | Reps | Rest |
+| Standard exercise | Yoga mat alternative | Sets | Reps | Rest |
 |---|---|---:|---|---|
-| Machine chest press | Dumbbell floor press | 3 | 10–12 | 90 sec |
+| Machine chest press | Knee push-ups / regular push-ups | 3 | 10–12 | 90 sec |
 | Dumbbell shoulder press | Standing dumbbell shoulder press | 3 | 10–12 | 90 sec |
 | Dumbbell lateral raise | Standing dumbbell lateral raise | 2 | 12–15 | 60 sec |
 | Dead bug | Same — yoga mat | 3 | 10 per side | 30–60 sec |
@@ -88,11 +88,11 @@
 
 ### Resistance training
 
-| Standard exercise | Non-machine alternative | Sets | Reps | Rest |
+| Standard exercise | Yoga mat alternative | Sets | Reps | Rest |
 |---|---|---:|---|---|
 | Hip thrust machine | Dumbbell glute bridge on mat | 3 | 10–12 | 120 sec |
 | Dumbbell reverse lunge | Same — or bodyweight reverse lunge | 3 | 10 per leg | 90 sec |
-| Hip abduction machine | Banded side-lying hip abduction | 3 | 12–15 (per leg for mat option) | 60–90 sec |
+| Hip abduction machine | Side-lying hip abduction (resistance band preferred; optional light plate held securely against outer thigh) | 3 | 12–15 (per leg for mat option) | 60–90 sec |
 | Glute-focused hyperextension | Prone bent-knee hip extension on mat | 2 | 12–15 (per leg for mat option) | 60–90 sec |
 | Standing calf raise machine | Standing dumbbell calf raise | 3 | 12–15 | 60 sec |
 
@@ -116,11 +116,11 @@
 
 ### Resistance training
 
-| Standard exercise | Non-machine alternative | Sets | Reps | Rest |
+| Standard exercise | Yoga mat alternative | Sets | Reps | Rest |
 |---|---|---:|---|---|
-| Lat pulldown | Kneeling resistance band lat pulldown | 3 | 10–12 | 90 sec |
-| Seated cable row | Seated resistance band row | 3 | 10–12 | 90 sec |
-| Dumbbell row | Single-arm dumbbell row | 2 | 10–12 per side | 90 sec |
+| Lat pulldown | Pull-up | 3 | 10–12 | 90 sec |
+| Seated cable row | Dumbbell row | 3 | 10–12 | 90 sec |
+| Dumbbell row | — | 2 | 10–12 per side | 90 sec |
 | Cable face pull | Resistance band face pull | 2 | 12–15 | 60 sec |
 | Reverse crunch | Same — yoga mat | 3 | 12–15 | 30–60 sec |
 | Side plank | Same — yoga mat | 3 | 20–30 sec per side | 30–60 sec |
@@ -158,9 +158,9 @@ Maintain a conversational pace. Adjust settings as needed; these are starting su
 | Workout rotation | Maintain the same routine for 4–6 weeks |
 
 - Warm-up sets do not count toward working sets. Dynamic stretches should be controlled, not forced, and should not cause fatigue.
-- For unilateral exercises, complete both sides before taking the listed rest, unless more rest is needed.
-- Use suitable secure anchors for resistance band exercises that require them. Check bands for damage before use.
-- Non-machine alternatives target similar muscles but may not match the standard exercise's range of motion or resistance exactly.
+- For unilateral exercises, complete both sides before taking the listed rest, unless more rest is needed. For single-arm dumbbell rows substituted for cable rows, use the listed reps per side. If both row slots would be identical, use the cable row for the first slot when available.
+- Use suitable secure anchors for resistance band exercises that require them. Check bands for damage before use. Pull-ups may require assistance to reach the listed reps; use the lat pulldown if needed.
+- Yoga mat alternatives target similar muscles but may not match the standard exercise's range of motion or resistance exactly.
 - Stop any movement that causes sharp pain, dizziness, or unusual discomfort.
 - Do not force a full hour of lifting if the workout finishes early.
 
