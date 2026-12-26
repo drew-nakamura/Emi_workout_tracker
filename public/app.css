@@ -1,9 +1,11 @@
 /* Emi's theme: pink hydrangea, sage leaves, gold outlines. One light palette, day and night.
    Text is always dark green on a plain colour, or white on rose or deep green, never straight on the flowers. */
+/* Emi asked for Garamond. Its letters are small for their size, so size-adjust brings them up. */
+@font-face{font-family:Garamond App;src:url(fonts/eb-garamond.woff2) format("woff2");font-weight:400 800;font-display:swap;size-adjust:114%}
 :root{color-scheme:only light;--bg:#fffdf9;--ink:#1f3d2e;--soft:#51655a;--tint:#fbe0e7;--leaf:#cfe4cf;--green:#2f6b4a;--line:#d6b978;--hot:#b8325f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Garamond App",Garamond,"EB Garamond",Georgia,serif;font-weight:500;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 main{max-width:640px;margin:auto}
 h1{font-size:36px;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:20px;line-height:1.2;margin:24px 0 10px}p{margin:0 0 12px}
@@ -59,5 +61,5 @@ nav button{flex:1;max-width:200px;background:none;color:var(--soft)}nav [aria-cu
 dialog{border:0;border-radius:22px;padding:22px;width:min(340px,calc(100vw - 40px));background:var(--bg);color:var(--ink);font-size:18px}dialog::backdrop{background:#1f3d2e99}
 #toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
 #warn{background:var(--ink);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;margin:0;font-weight:600}
-@media(max-height:680px){.easy{display:none}.weights{margin-bottom:0}.weights>*{height:52px;padding-block:3px}.stats{gap:0 12px;flex-wrap:wrap}.stats div{flex-direction:row;align-items:baseline;gap:4px}.stats dd{font-size:21px}.stats dt{font-size:13px;white-space:nowrap}.what .pics{flex-basis:100px;margin-top:6px}.pager .main{margin-top:8px}.other{padding:7px 12px;margin-top:8px}.lift main{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}.pager{padding-top:8px}.pager article{padding:12px 14px}.pager .main{min-height:50px}.what h2{font-size:23px;margin-bottom:6px}.stats{margin-bottom:4px}}
+@media(max-height:680px){.pics figcaption{font-size:13px}.easy{display:none}.weights{margin-bottom:0}.weights>*{height:52px;padding-block:3px}.stats{gap:0 12px;flex-wrap:wrap}.stats div{flex-direction:row;align-items:baseline;gap:4px}.stats dd{font-size:21px}.stats dt{font-size:13px;white-space:nowrap}.what .pics{flex-basis:100px;margin-top:6px}.pager .main{margin-top:8px}.other{padding:7px 12px;margin-top:8px}.lift main{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}.pager{padding-top:8px}.pager article{padding:12px 14px}.pager .main{min-height:50px}.what h2{font-size:23px;margin-bottom:6px}.stats{margin-bottom:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

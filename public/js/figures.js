@@ -217,7 +217,7 @@ draw('Dumbbell goblet squat', ['Hold at your chest', 'Sit down'],
 /* Core */
 {
   const p = { S: [52, 172], H: [102, 174], head: [31, 169] }, table = { K: [104, 137], F: [141, 138], toe: -85 };
-  draw('Dead bug', ['Arms and knees up', 'Opposite arm and leg'],
+  draw('Dead bug', ['Arms and knees up', 'Reach arm and leg'],
     () => mat + side({ ...p, ...table, A: [54, 125] }) + arrow(42, 122, 16, 140, -8) + arrow(158, 138, 176, 156, -6),
     () => mat + side({ ...p, ...table, A: [10, 150], A2: [54, 125], F2: [174, 165], toe2: -80 }));
   draw('Reverse crunch', ['Knees over hips', 'Curl hips up'],

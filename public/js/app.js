@@ -168,7 +168,10 @@ function render() {
   if (view === 'workout') { const at = state.active.at; paint(); slide(at, false); center(at, false); }
   document.querySelectorAll('nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === view));
 }
-const go = v => { if (v) view = v; render(); scrollTo(0, 0); };
+const go = v => { if (v) view = v; render(); scrollTo(0, 0); refresh(); };
+// A new version has been downloaded: switch to it, but only from the home screen with no workout under way.
+let stale = false;
+function refresh() { if (stale && view === 'home' && !state.active && !$('#ask').open) location.reload(); }
 
 const does = {
   home() { if (!S.doneCount(state.active) && !Object.keys(state.active.weights).length) { state.active = null; save(); } go('home'); }, // just looking
@@ -254,6 +257,7 @@ document.addEventListener('visibilitychange', () => {
   if (S.settle(state)) { save(); render(); } else if (view === 'home') render();
 });
 if (!framed && 'serviceWorker' in navigator) {
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { stale = true; refresh(); });
   navigator.serviceWorker.register('./sw.js').then(r => { reg = r; }).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 }

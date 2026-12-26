@@ -1,11 +1,12 @@
 // Uses the real app in a phone-sized browser. SHOTS=folder also saves screenshots.
 const { chromium, devices } = require('playwright'), assert = require('assert'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../public');
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+let release = ''; // changing this makes the server offer a new version
 const server = http.createServer((q, r) => {
   const f = path.join(root, q.url === '/' ? 'index.html' : path.normalize(q.url.split('?')[0]));
   if (!fs.existsSync(f)) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': types[f.split('.').pop()] }).end(fs.readFileSync(f));
+  r.writeHead(200, { 'content-type': types[f.split('.').pop()] }).end(f.endsWith('sw.js') ? fs.readFileSync(f, 'utf8') + release : fs.readFileSync(f));
 });
 (async () => {
   await new Promise(r => server.listen(0, r));
@@ -99,6 +100,16 @@ const server = http.createServer((q, r) => {
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.cal li')].filter(x => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight).map(x => x.innerText)), []);
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.waitForFunction(() => navigator.serviceWorker.controller);
+    assert.ok(await p.evaluate(() => document.fonts.check('16px "Garamond App"')), 'font');
+    // A new version waits while she is in a workout, then shows itself on the home screen.
+    const check = () => p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
+    const swapped = () => p.evaluate(() => { window.old = true; navigator.serviceWorker.addEventListener('controllerchange', () => { window.swapped = true; }); });
+    await p.locator('.pick').first().click(); await p.locator('article .main').first().click(); await swapped();
+    release = '// 2'; await check(); await p.waitForFunction(() => window.swapped); await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(() => window.old), 'reloaded in the middle of a workout');
+    await btn('Home').click(); await p.getByText('1 of 7 done').first().waitFor(); assert.ok(await p.evaluate(() => window.old));
+    await p.locator('.pick').first().click(); await btn('Finish').click(); await btn('Finish anyway').click();
+    await p.waitForFunction(() => !window.old); await p.getByText('Nice work, Emi').waitFor();
     server.closeAllConnections(); await new Promise(r => server.close(r));
     await p.reload(); await p.getByText('Nice work, Emi').waitFor(); await p.waitForTimeout(300);
     await p.emulateMedia({ colorScheme: 'dark' }); await shot('5-dark-offline');

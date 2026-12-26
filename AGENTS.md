@@ -39,7 +39,7 @@ A personal workout tracker for one person, Emi, on her iPhone. It is a PWA: host
 
 - Safari and the Home Screen app have separate storage. She should add it to the Home Screen before logging anything.
 - Inputs stay at 16px or larger (or iOS zooms in), tap targets at 44px or larger, and edges respect `env(safe-area-inset-*)`.
-- An update downloads when she opens the app and shows the next time it fully restarts.
+- An update downloads when the app is opened or brought back to the front, then the app reloads itself on the home screen (`refresh` in `app.js`). It waits while a workout is under way.
 
 ## Chat preview limits
 
@@ -50,6 +50,7 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 - Home: calendar of last week and this week (Sunday to Saturday), with the workout's `short` name inside each day she trained, then the four workouts named by focus. All four look equal, because Drew wants her to choose freely. Only one in progress stands out, marked "Continue".
 - Workout: a strip of squares on top, scrolled left to right, previews every step and doubles as navigation. It follows the current step. Below it, one swipeable card per step: warm-up, exercises, cardio, finish. Each shows sets, reps and rest, a swap for when the gym is packed, and one big check-off button.
 - Look: Emi chose a pink hydrangea picture with sage leaves and gold outlines (`public/img/flowers.jpg`). It is one light palette, set at the top of `app.css`. Drew wants the colors kept apart, so text never sits straight on the flowers.
+- Font: Emi asked for Garamond. EB Garamond is bundled in `public/fonts/` so it works offline.
 - Mascot: a chibi common myna in a sweatband and sneakers, in `js/mascot.js`. It naps until she has worked out that week, then cheers. Emi loves it and asked for its gold outline. The app icon uses the same drawing (`npm run icons`). Drew had an earlier cat removed.
 - Exercise pictures are in `js/figures.js`, keyed by exercise name: stick figures from joint positions, start and finish, or one for a hold. A new or renamed exercise or swap needs one, and a test checks. `npm run figures` puts them all on one sheet; look at it after any change.
 - Figure notes from Drew: arms stay straight on deadlifts, lateral raises and anything hanging. Hyperextension arms hang down, or hold a plate at the chest once weights are added. The prone bent-knee hip extension picture is unclear; Drew will come back to it.
