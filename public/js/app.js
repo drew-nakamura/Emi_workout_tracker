@@ -87,6 +87,8 @@ function preview() {
   return `<h1>${esc(p.name)}</h1><ol>${p.steps.map((s, i) => `<li><button data-do="jump" data-i="${i}" class="${a.done[s.id] ? 'ok' : ''}" ${i === a.at ? 'aria-current="step"' : ''} aria-label="${esc(S.nameOf(s, a))}${a.done[s.id] ? ', done' : ''}">
 <i>${a.done[s.id] ? check : i + 1}</i><span>${esc(s.kind === 'cardio' ? 'Cardio' : S.nameOf(s, a))}</span></button></li>`).join('')}</ol>`;
 }
+// Stand-ins until the exercises are final: start and finish positions, or one for a hold.
+const pics = name => `<div class="pics">${(/plank/i.test(name) ? ['Hold'] : ['Start', 'Finish']).map(p => `<figure><div>Picture coming soon</div><figcaption>${p}</figcaption></figure>`).join('')}</div>`;
 const stats = x => `<dl class="stats">${x.map(([big, small]) => `<div><dd>${big}</dd><dt>${small}</dt></div>`).join('')}</dl>`;
 function card(i) {
   const a = state.active, steps = S.planOf(a.plan).steps, s = steps[i];
@@ -105,7 +107,7 @@ function card(i) {
   } else {
     const sets = S.setsFor(s, S.easing(state));
     body = stats([[sets, 'sets'], [s.reps, swapped ? s.altPer : s.per], [s.rest, 'sec rest']])
-      + (sets < s.sets ? `<p class="soft">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '');
+      + (sets < s.sets ? `<p class="soft">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '') + pics(S.nameOf(s, a));
   }
   if (other) {
     const why = s.kind === 'cardio' ? 'Or do this instead' : swapped ? 'Or go back to' : 'Gym packed? Do this instead';
@@ -116,13 +118,21 @@ function card(i) {
 }
 // Redraws the workout in place, so the swipe position is never lost.
 function paint() {
+  const x = $('.preview ol')?.scrollLeft || 0;
   $('.preview').innerHTML = preview();
+  $('.preview ol').scrollLeft = x;
   $('.count').textContent = `${S.doneCount(state.active)} of ${S.planOf(state.active.plan).steps.length} done`;
   [...$('.pager').children].forEach((el, i) => { el.innerHTML = card(i); el.inert = i !== state.active.at; });
 }
 const step = () => { const c = $('.pager').children; return c[1].offsetLeft - c[0].offsetLeft; };
+const glide = smooth => (smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant');
+// Keeps the current square in the middle of the strip.
+function center(i, smooth = true) {
+  const ol = $('.preview ol'), li = ol.children[Math.min(i, ol.children.length - 1)];
+  ol.scrollTo({ left: li.offsetLeft - (ol.clientWidth - li.offsetWidth) / 2, behavior: glide(smooth) });
+}
 function slide(i, smooth = true) {
-  $('.pager').scrollTo({ left: i * step(), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
+  $('.pager').scrollTo({ left: i * step(), behavior: glide(smooth) });
 }
 main.addEventListener('scroll', e => {
   if (!e.target.matches?.('.pager') || !state.active) return;
@@ -131,12 +141,13 @@ main.addEventListener('scroll', e => {
   state.active.at = i; save();
   [...e.target.children].forEach((el, n) => { el.inert = n !== i; });
   document.querySelectorAll('.preview li button').forEach((b, n) => (n === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+  center(i);
 }, true);
 let turning;
 addEventListener('resize', () => {
   if (view !== 'workout') return;
   const at = turning ?? state.active.at; turning = at;
-  requestAnimationFrame(() => { if (view === 'workout') slide(at, false); turning = undefined; });
+  requestAnimationFrame(() => { if (view === 'workout') { slide(at, false); center(at, false); } turning = undefined; });
 });
 
 function history() {
@@ -154,7 +165,7 @@ function render() {
   if (view === 'workout' && !state.active) view = 'home';
   document.body.classList.toggle('lift', view === 'workout');
   main.innerHTML = { home, history, workout }[view]();
-  if (view === 'workout') { const at = state.active.at; paint(); slide(at, false); }
+  if (view === 'workout') { const at = state.active.at; paint(); slide(at, false); center(at, false); }
   document.querySelectorAll('nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === view));
 }
 const go = v => { if (v) view = v; render(); scrollTo(0, 0); };

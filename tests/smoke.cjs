@@ -58,7 +58,13 @@ const server = http.createServer((q, r) => {
         await p.locator('.pick').nth(n).click();
         const bad = await p.evaluate(() => [...document.querySelectorAll('article')].filter(x => x.scrollWidth > x.clientWidth || x.querySelector('.main').getBoundingClientRect().bottom > innerHeight || x.querySelector('.what').clientHeight < 90 || [...x.querySelectorAll('.stats')].some(s => s.scrollWidth > s.clientWidth)).map(x => x.innerText));
         assert.deepEqual(bad, []);
-        if (n === 3) { await p.locator('.preview li button').nth(6).click(); await at(6); await shot(`6-pull-${size.width}`); }
+        const cramped = await p.evaluate(() => [...document.querySelectorAll('.preview li button, .what:has(.pics)')].filter(x => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth || (x.tagName === 'BUTTON' && x.offsetWidth !== x.offsetHeight)).map(x => x.innerText));
+        assert.deepEqual(cramped, []);
+        for (const b of await p.locator('[data-do=swap]').all()) await b.evaluate(x => x.click()); // longest names
+        const long = await p.evaluate(() => [...document.querySelectorAll('.preview li button')].filter(x => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth).map(x => x.innerText));
+        assert.deepEqual(long, []);
+        if (n === 2) { await p.locator('.preview li button').nth(4).click(); await at(4); await shot(`6-glutes-${size.width}`); }
+        if (n === 3) { await p.locator('.preview li button').nth(6).click(); await at(6); await p.waitForFunction(() => { const r = document.querySelector('.preview [aria-current]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); await shot(`6-pull-${size.width}`); }
         await btn('Home').click();
       }
     }

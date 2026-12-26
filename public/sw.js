@@ -1,5 +1,5 @@
 // Offline support. VERSION is written by `npm run stamp`; do not edit it by hand.
-const VERSION = '87e80033f7';
+const VERSION = 'c91df2f629';
 const CACHE = 'emi-' + VERSION;
 // './' and not 'index.html': hosts may redirect the latter, which breaks offline opening.
 const FILES = ['./', './app.css', './js/app.js', './js/store.js', './js/plan.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];

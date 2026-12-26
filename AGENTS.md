@@ -46,7 +46,8 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 ## How it works now
 
 - Home: calendar of last week and this week (Sunday to Saturday), then the four workouts named by focus. All four look equal, because Drew wants her to choose freely. Only one in progress stands out, marked "Continue".
-- Workout: the top third previews every step and doubles as navigation. Below it, one swipeable card per step: warm-up, exercises, cardio, finish. Each shows sets, reps and rest, a swap for when the gym is packed, and one big check-off button.
+- Workout: a strip of squares on top, scrolled left to right, previews every step and doubles as navigation. It follows the current step. Below it, one swipeable card per step: warm-up, exercises, cardio, finish. Each shows sets, reps and rest, a swap for when the gym is packed, and one big check-off button.
+- Exercise pictures are placeholders (`pics` in `app.js`): start and finish, or one for a hold. Drew wants clear stick figures on the right machine, for both the exercise and its swap, but only once the exercise list is final. It is still changing, so do not draw them yet.
 - Drew asked for check-off only for now. No weights, set-by-set logging, timers or routine editor.
 - The plan's beginner weeks are built in: 2 sets of everything until 14 days after her first workout.
 - A workout left for 12 hours closes itself and keeps what was checked.
