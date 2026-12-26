@@ -6,10 +6,10 @@ const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width
 const flower = (x, y, r, c) => `<g fill="${c}" stroke="#c99a3c" stroke-width="2">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .62}" cy="${y + b * r * .62}" r="${r * .72}"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * .26}" fill="#e2b64f"/></g>`;
 const star = (x, y, r) => fill(`M${x} ${y - r}Q${x + r * .2} ${y - r * .2} ${x + r} ${y}Q${x + r * .2} ${y + r * .2} ${x} ${y + r}Q${x - r * .2} ${y + r * .2} ${x - r} ${y}Q${x - r * .2} ${y - r * .2} ${x} ${y - r}z`, '#e2b64f');
 
-const HEAD = '#33272b', BROWN = '#8a6049', CREAM = '#f3e2cf', GOLD = '#f7be3b', ROSE = '#d9476f', BLUSH = '#f0839f', PALE = '#fffdf9';
+const HEAD = '#33272b', BROWN = '#8a6049', CREAM = '#f3e2cf', GOLD = '#f7be3b', ROSE = '#d9476f', BLUSH = '#f0839f', EDGE = '#c99a3c';
 
 export function mascot(happy, extra = '') {
-  // Body shapes, drawn twice: first fat and pale as a sticker edge, then in colour.
+  // Body shapes, drawn twice: first slightly fatter in gold as an outline, which Emi asked for, then in colour.
   const wing = happy ? ['M68 146Q42 140 34 112', 'M132 146Q158 140 166 112'] : ['M68 142Q54 154 60 168', 'M132 142Q146 154 140 168'];
   const body = [
     ['fill', 'M120 164L156 182Q142 192 112 180z', HEAD],
@@ -21,7 +21,7 @@ export function mascot(happy, extra = '') {
     ['fill', oval(100, 88, 56, 49), HEAD],
   ];
   const paint = ([kind, d, c, w]) => (kind === 'fill' ? fill(d, c) : line(d, c, w));
-  const edge = ([kind, d, , w]) => (kind === 'fill' ? `<path d="${d}" fill="${PALE}" stroke="${PALE}" stroke-width="9" stroke-linejoin="round"/>` : line(d, PALE, w + 9));
+  const edge = ([kind, d, , w]) => (kind === 'fill' ? `<path d="${d}" fill="${EDGE}" stroke="${EDGE}" stroke-width="7" stroke-linejoin="round"/>` : line(d, EDGE, w + 7));
 
   const eyes = happy
     ? fill(oval(76, 93, 13, 15) + oval(124, 93, 13, 15), '#1a1417') + fill(oval(80, 87, 5) + oval(128, 87, 5) + oval(72, 100, 2.5) + oval(120, 100, 2.5), '#fff')
