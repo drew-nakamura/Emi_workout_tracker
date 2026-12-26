@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const { mascot } = await import('../public/js/mascot.js');
-  const art = mascot(true, ' style="width:94vw;display:block"');
+  const art = mascot(true, ' style="width:88vw;display:block"');
   const b = await chromium.launch(), p = await b.newPage();
   for (const s of [180, 192, 512]) {
     await p.setViewportSize({ width: s, height: s });

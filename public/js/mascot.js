@@ -1,52 +1,39 @@
-// Emi's mascots: a chibi black cat and a common myna, lifting when happy and napping when not.
+// Emi's mascot: a chibi common myna in a sweatband and sneakers, cheering when happy and napping when not.
 // Colours are set here because the drawing is also used for the app icon.
 const oval = (x, y, rx, ry = rx) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
 const fill = (d, c) => `<path d="${d}" fill="${c}"/>`;
 const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const flower = (x, y, r, c = '#f29ab3') => `<g fill="${c}" stroke="#c99a3c" stroke-width="2">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .62}" cy="${y + b * r * .62}" r="${r * .72}"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * .26}" fill="#e2b64f"/></g>`;
-const dumbbell = (x, y) => line(`M${x - 13} ${y}h26`, '#c99a3c', 6)
-  + [-1, 1].map(s => line(`M${x + s * 13} ${y - 8}v16`, '#b8325f', 9) + line(`M${x + s * 20} ${y - 4}v8`, '#d9537f', 6)).join('');
+const flower = (x, y, r, c) => `<g fill="${c}" stroke="#c99a3c" stroke-width="2">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `<circle cx="${x + a * r * .62}" cy="${y + b * r * .62}" r="${r * .72}"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * .26}" fill="#e2b64f"/></g>`;
+const star = (x, y, r) => fill(`M${x} ${y - r}Q${x + r * .2} ${y - r * .2} ${x + r} ${y}Q${x + r * .2} ${y + r * .2} ${x} ${y + r}Q${x - r * .2} ${y + r * .2} ${x - r} ${y}Q${x - r * .2} ${y - r * .2} ${x} ${y - r}z`, '#e2b64f');
 
-const CAT = '#2d2a35', HEAD = '#2b2226', BROWN = '#7d5641', GOLD = '#f5b82e', PINK = '#f29ab3', PALE = '#fffdf9';
+const HEAD = '#33272b', BROWN = '#8a6049', CREAM = '#f3e2cf', GOLD = '#f7be3b', ROSE = '#d9476f', BLUSH = '#f0839f', PALE = '#fffdf9';
 
 export function mascot(happy, extra = '') {
   // Body shapes, drawn twice: first fat and pale as a sticker edge, then in colour.
-  const cat = [
-    ['line', 'M66 186C34 196 18 176 30 160', CAT, 11],
-    ['line', happy ? 'M66 160Q34 156 27 116' : 'M66 164Q52 176 56 190', CAT, 17],
-    ['line', happy ? 'M104 162Q118 170 112 180' : 'M106 164Q118 176 114 190', CAT, 16],
-    ['fill', oval(86, 172, 31, 30), CAT],
-    ['fill', oval(70, 200, 14, 9) + oval(102, 200, 14, 9), CAT],
-    ['fill', 'M45 98L46 52Q47 45 54 50L82 74zM131 98L130 52Q129 45 122 50L94 74z', CAT],
-    ['fill', oval(88, 110, 47, 39), CAT],
-  ];
-  const bird = [
-    ['line', 'M180 202v6M196 202v6', GOLD, 6],
-    ['fill', 'M206 178L232 200Q222 206 200 196z', HEAD],
-    ['line', happy ? 'M208 162Q244 160 252 124' : 'M212 158Q220 172 212 186', BROWN, 18],
-    ['line', 'M160 160Q148 172 154 186', BROWN, 16],
-    ['fill', oval(187, 170, 31, 32), BROWN],
-    ['fill', 'M168 92Q172 76 188 77Q198 76 212 82Q204 86 206 96z', HEAD],
-    ['fill', oval(186, 118, 37, 34), HEAD],
+  const wing = happy ? ['M68 146Q42 140 34 112', 'M132 146Q158 140 166 112'] : ['M68 142Q54 154 60 168', 'M132 142Q146 154 140 168'];
+  const body = [
+    ['fill', 'M120 164L156 182Q142 192 112 180z', HEAD],
+    ['line', 'M84 176v12M116 176v12', GOLD, 7],
+    ['fill', 'M68 197Q66 185 80 184H94V198H72Q68 198 68 197zM132 197Q134 185 120 184H106V198H128Q132 198 132 197z', ROSE],
+    ['line', wing[0], BROWN, 21], ['line', wing[1], BROWN, 21],
+    ['fill', oval(100, 150, 39, 34), BROWN],
+    ['fill', 'M80 50Q80 24 106 19Q122 17 130 27Q114 27 118 48z', HEAD],
+    ['fill', oval(100, 88, 56, 49), HEAD],
   ];
   const paint = ([kind, d, c, w]) => (kind === 'fill' ? fill(d, c) : line(d, c, w));
   const edge = ([kind, d, , w]) => (kind === 'fill' ? `<path d="${d}" fill="${PALE}" stroke="${PALE}" stroke-width="9" stroke-linejoin="round"/>` : line(d, PALE, w + 9));
 
-  const catFace = fill('M52 80L53 61L68 74zM124 80L123 61L108 74z', PINK)
-    + (happy
-      ? fill(oval(69, 111, 11, 12) + oval(107, 111, 11, 12), '#c6de7c') + fill(oval(70, 112, 6.5, 9) + oval(106, 112, 6.5, 9), '#17151c') + fill(oval(73, 108, 3) + oval(109, 108, 3), '#fff')
-      : line('M59 113q10 8 20 0M97 113q10 8 20 0', '#e9dfe8', 4))
-    + fill(oval(54, 127, 7, 5) + oval(122, 127, 7, 5), '#c9607f') + fill('M83 123h10l-5 6z', PINK)
-    + line(happy ? 'M79 131q4.5 5 9 0q4.5 5 9 0' : 'M84 134q4 3 8 0', '#e9dfe8', 3)
-    + fill(oval(86, 176, 17, 18), '#4a4555') + flower(126, 82, 13);
-  const birdFace = fill(oval(186, 176, 19, 22), '#e8d3bd') + fill('M158 162q-9 8-7 19q9-3 12-13z', '#fff')
-    + fill(oval(167, 117, 12, 9) + oval(207, 117, 12, 9), GOLD)
-    + (happy ? fill(oval(170, 113, 7, 8.5) + oval(204, 113, 7, 8.5), '#17151c') + fill(oval(173, 110, 2.8) + oval(207, 110, 2.8), '#fff')
-      : line('M163 115q7 6 14 0M197 115q7 6 14 0', '#5c3b10', 4))
-    + (happy ? fill('M176 124Q187 116 198 124Q194 140 187 143Q180 140 176 124z', '#d98a16') + fill('M176 124Q187 114 198 124Q192 131 187 132Q182 131 176 124z', GOLD)
-      : fill('M177 124Q187 116 197 124L187 136z', GOLD));
-  const gear = happy ? dumbbell(27, 106) + dumbbell(253, 108) + fill(oval(27, 113, 9, 7), CAT) + fill(oval(253, 116, 9, 7), BROWN)
-    : dumbbell(40, 203) + dumbbell(240, 203) + line('M222 74h12l-12 13h12M242 48h9l-9 10h9', '#b8325f', 4);
-  return `<svg class="buddy" xmlns="http://www.w3.org/2000/svg" viewBox="2 38 280 180" aria-hidden="true"${extra}>
-<ellipse cx="134" cy="209" rx="112" ry="7" fill="#1f3d2e" opacity=".2"/>${[...cat, ...bird].map(edge).join('')}${cat.map(paint).join('')}${catFace}${bird.map(paint).join('')}${birdFace}${gear}</svg>`;
+  const eyes = happy
+    ? fill(oval(76, 93, 13, 15) + oval(124, 93, 13, 15), '#1a1417') + fill(oval(80, 87, 5) + oval(128, 87, 5) + oval(72, 100, 2.5) + oval(120, 100, 2.5), '#fff')
+    : line('M65 95q11 9 22 0M113 95q11 9 22 0', '#5c3b10', 5);
+  const beak = happy ? fill('M89 106Q100 98 111 106Q108 122 100 124Q92 122 89 106z', '#c9601c') + fill('M88 106Q100 95 112 106Q106 112 100 113Q94 112 88 106z', GOLD)
+    : fill('M90 106Q100 97 110 106Q105 115 100 116Q95 115 90 106z', GOLD);
+  const face = fill(oval(69, 98, 17, 13) + oval(131, 98, 17, 13), GOLD) + eyes + fill(oval(61, 116, 8, 5) + oval(139, 116, 8, 5), BLUSH) + beak
+    + line('M50 72Q100 50 150 72', ROSE, 13) + line('M51 72Q100 50 149 72', '#fbd0db', 3) + flower(140, 60, 13, '#f9bccb');
+  const wrist = happy ? line('M29 125L46 121M171 125L154 121', ROSE, 8) + fill(oval(35, 109, 5, 6) + oval(165, 109, 5, 6), '#fff')
+    : line('M52 158L67 162M148 158L133 162', ROSE, 8);
+  const shoes = line('M70 197H93M107 197H130', '#fff', 4) + line('M78 189l6 2M122 189l-6 2', '#fff', 2.5);
+  const mood = happy ? star(22, 66, 10) + star(180, 74, 8) + star(36, 44, 5) + star(172, 40, 6) : line('M160 44h13l-13 14h13M180 20h10l-10 11h10', ROSE, 4);
+  return `<svg class="buddy" xmlns="http://www.w3.org/2000/svg" viewBox="4 6 192 202" aria-hidden="true"${extra}>
+<ellipse cx="100" cy="201" rx="${happy ? 46 : 56}" ry="6" fill="#1f3d2e" opacity=".2"/><g${happy ? ' transform="translate(0 -5)"' : ''}>${body.map(edge).join('')}${body.map(paint).join('')}${fill(oval(100, 156, 24, 24), CREAM)}${face}${wrist}${shoes}</g>${mood}</svg>`;
 }
