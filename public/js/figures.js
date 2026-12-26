@@ -17,6 +17,7 @@ const turn = deg => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180
 function joint(a, b, len, side) {
   const d = gap(a, b);
   if (d > len * 2 + 1.5) problems.push(`${drawing}: limb ${f1(d)} long, max ${len * 2}`);
+  if (len === ARM && d > 46.5) return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; // an arm that is nearly straight is meant to be straight
   const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], h = Math.sqrt(Math.max(0, len * len - d * d / 4));
   return [a[0] + u[0] * d / 2 - u[1] * h * side, a[1] + u[1] * d / 2 + u[0] * h * side];
 }
@@ -134,7 +135,7 @@ draw('Dumbbell goblet squat', ['Hold at your chest', 'Sit down'],
 }
 {
   const chair = box(80, 56, 40, 76, 10) + box(72, 130, 56, 12) + kit([100, 142], [100, 184]);
-  const m = (k, a) => floor + chair + front({ s: 76, h: 126, K: [k, 134], F: [k + 1, 172], A: [27, 118] }) + [-1, 1].map(s => pad([100 + s * (k + 11), 122], [100 + s * (k + 11), 146])).join('') + a;
+  const m = (k, a) => floor + chair + front({ s: 76, h: 126, K: [k, 134], F: [k + 1, 172], A: [37, 118] }) + [-1, 1].map(s => line('handle', [100 + s * 32, 121], [100 + s * 44, 121])).join('') + [-1, 1].map(s => pad([100 + s * (k + 11), 122], [100 + s * (k + 11), 146])).join('') + a;
   draw('Hip abduction machine', ['Knees together', 'Push knees apart'], () => m(11, arrow(134, 158, 166, 158) + arrow(66, 158, 34, 158)), () => m(40, ''));
 }
 {
@@ -145,9 +146,9 @@ draw('Dumbbell goblet squat', ['Hold at your chest', 'Sit down'],
     () => mat + side({ ...p, F: [157, 118], toe: -35 }) + band(131, 139, 139, 174));
 }
 {
-  const m = p => floor + kit([112, 138], [112, 184]) + kit([44, 184], [112, 150]) + pad([92, 146], [118, 122]) + pad([42, 176], [60, 190]) + side({ H: [100, 120], F: [48, 172], toe: 45, ...p }) + roller(47, 156);
+  const m = p => floor + kit([112, 116], [112, 184]) + kit([50, 162], [50, 184]) + kit([50, 164], [112, 130]) + pad([92, 124], [118, 100]) + pad([40, 154], [60, 170]) + side({ H: [100, 98], F: [48, 150], toe: 45, ...p }) + roller(47, 134);
   draw('Glute-focused hyperextension', ['Hang from the hips', 'Lift, squeeze glutes'],
-    () => m({ S: [138, 152], A: [124, 148], arm: 1 }) + arrow(172, 142, 172, 98, 8), () => m({ S: [135, 85], A: [132, 104], arm: -1 }));
+    () => m({ S: [139, 129], A: [139, 177] }) + arrow(178, 120, 178, 76, 8), () => m({ S: [135, 63], A: [135, 111] }));
 }
 {
   const p = { S: [52, 172], H: [102, 174], head: [31, 168], face: -1, A: [30, 181], arm: 1, F2: [175, 177], toe2: 20 };

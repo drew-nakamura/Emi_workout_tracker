@@ -50,6 +50,8 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 - Look: Emi chose a pink hydrangea picture with sage leaves and gold outlines (`public/img/flowers.jpg`). It is one light palette, set at the top of `app.css`. Drew wants the colors kept apart, so text never sits straight on the flowers.
 - Mascots: a chibi black cat and a common myna with dumbbells, in `js/mascot.js`. They nap until she has worked out that week, then lift. The app icon uses the same drawing (`npm run icons`).
 - Exercise pictures are in `js/figures.js`, keyed by exercise name: stick figures from joint positions, start and finish, or one for a hold. A new or renamed exercise or swap needs one, and a test checks. `npm run figures` puts them all on one sheet; look at it after any change.
+- Figure notes from Drew: arms stay straight on deadlifts, lateral raises and anything hanging. Hyperextension arms hang down, or hold a plate at the chest once weights are added. The prone bent-knee hip extension picture is unclear; Drew will come back to it.
+- Weights are not in the app yet. Drew wants them next and will say how.
 - Drew does not want heel-slide hamstring curls. They are left out of `docs/workout-plan.md`.
 - Names: Emi sees only muscle names, in title case. The plan's own names are for editors: Lower A = Quads & Hamstrings, Upper A (push) = Chest, Shoulders & Core, Lower B = Glutes, Abductors & Calves, Upper B (pull) = Back & Core.
 - Drew asked for check-off only for now. No weights, set-by-set logging, timers or routine editor.
