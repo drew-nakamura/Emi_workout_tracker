@@ -15,45 +15,58 @@ const server = http.createServer((q, r) => {
     const c = await b.newContext(phone), p = await c.newPage();
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    p.setDefaultTimeout(8000);
     const shot = async n => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
     const btn = n => p.getByRole('button', { name: n, exact: true });
+    const at = i => p.waitForFunction(i => { const g = document.querySelector('.pager'), c = g.children; return Math.abs(g.scrollLeft - i * (c[1].offsetLeft - c[0].offsetLeft)) < 25 && !c[i].inert; }, i);
+    const tick = async i => { await at(i); await p.locator('article').nth(i).locator('.main').click(); };
     await p.goto(`http://localhost:${server.address().port}/`);
-    await shot('1-today');
-    await p.locator('.go').first().click();
-    await btn('Finish workout').click();
-    await p.getByText('Log at least one set first').waitFor();
-    await p.fill('#w-0-0', '40'); await p.fill('#r-0-0', '10'); await p.click('#t-0-0');
-    await p.fill('#r-0-1', '8');
-    await p.fill('#ex-name', '<b>Curl</b>'); await btn('Add').click();
-    await p.reload();
-    assert.equal(await p.inputValue('#w-0-0'), '40');
-    assert.equal(await p.inputValue('#r-0-1'), '8');
-    assert.equal(await p.locator('.ex h2').last().textContent(), '<b>Curl</b>');
-    await shot('2-workout');
+    assert.equal(await p.locator('.cal li').count(), 14);
+    await shot('1-home');
+    await p.locator('.pick').first().click();
+    await at(0); await shot('2-warmup');
+    await tick(0); await at(1); await shot('3-exercise');
+    await p.getByRole('button', { name: 'Swap to Dumbbell goblet squat' }).click();
+    await p.locator('article').nth(1).getByRole('heading', { name: 'Dumbbell goblet squat' }).waitFor();
+    await tick(1); await at(2);
+    await p.locator('.pager').evaluate(g => { g.scrollLeft += g.clientWidth; }); await at(3); // a swipe
+    await p.reload(); await at(3); // closing the app keeps the place
+    assert.equal(await p.locator('.preview .ok').count(), 2);
+    await btn('Home').click(); await p.getByText('2 of 7 done').waitFor();
+    await p.locator('.pick').first().click(); await at(3);
+    for (let i = 3; i < 7; i++) await tick(i);
+    await at(7); await p.getByText('Still open: Romanian deadlift.').waitFor(); await shot('4-finish');
+    await p.locator('.preview li button').nth(2).click(); await tick(2);
+    await at(7); await p.getByText('All done!').waitFor();
     await btn('Finish workout').click();
     await p.getByText('Nice work, Emi').waitFor();
-    await btn('History').click();
-    await p.locator('summary').click();
-    await p.getByText('40 lb × 10, 8 reps').waitFor();
-    await shot('3-history');
-    await btn('Settings').click(); await shot('4-settings');
+    assert.equal(await p.locator('.cal .done.now').count(), 1);
+    assert.match(await p.locator('.pick.hot').textContent(), /Push & core/);
+    await btn('History').click(); await p.locator('summary').click();
+    await p.getByText('Dumbbell goblet squat').waitFor(); await shot('5-history');
     const [dl] = await Promise.all([p.waitForEvent('download'), btn('Save a backup').click()]);
     const backup = await dl.path();
-    await btn('History').click(); await p.locator('summary').waitFor();
-    await btn('Delete workout').click();
-    await p.locator('dialog .yes').click();
+    await btn('Delete workout').click(); await p.locator('dialog .yes').click();
     await p.getByText('Finished workouts will show up here').waitFor();
-    await btn('Settings').click();
     await p.setInputFiles('#restore', backup); await p.locator('dialog .yes').click();
     await p.getByText('Backup restored').waitFor();
-    await btn('Today').click(); await btn('New routine').click();
-    await p.fill('#r-name', 'Mine'); await p.fill('#r-ex', 'One\nTwo'); await btn('Save routine').click();
-    await p.getByText('One, Two').waitFor();
+    await btn('Home').click();
+    // Nothing may be cut off, on a small phone or a usual one.
+    for (const size of [{ width: 375, height: 647 }, { width: 390, height: 763 }]) {
+      await p.setViewportSize(size);
+      for (let n = 0; n < 4; n++) {
+        await p.locator('.pick').nth(n).click();
+        const bad = await p.evaluate(() => [...document.querySelectorAll('article')].filter(x => x.scrollWidth > x.clientWidth || x.querySelector('.main').getBoundingClientRect().bottom > innerHeight || x.querySelector('.what').clientHeight < 90 || [...x.querySelectorAll('.stats')].some(s => s.scrollWidth > s.clientWidth)).map(x => x.innerText));
+        assert.deepEqual(bad, []);
+        if (n === 3) { await p.locator('.preview li button').nth(6).click(); await at(6); await shot(`6-pull-${size.width}`); }
+        await btn('Home').click();
+      }
+    }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'sideways scroll');
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.waitForFunction(() => navigator.serviceWorker.controller);
     server.closeAllConnections(); await new Promise(r => server.close(r));
-    await p.reload(); await p.getByText('Nice work, Emi').waitFor();
+    await p.reload(); await p.getByText('Nice work, Emi').waitFor(); await p.waitForTimeout(300);
     await p.emulateMedia({ colorScheme: 'dark' }); await shot('5-dark-offline');
     assert.deepEqual(errors, []);
     console.log('Smoke test passed, including offline');

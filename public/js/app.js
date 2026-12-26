@@ -1,15 +1,20 @@
 import * as S from './store.js';
+import { PLAN } from './plan.js';
 
 const $ = s => document.querySelector(s);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const main = $('main');
-let view = 'today', draft = null, open = null, canSave = true, state;
+let view = 'home', open = null, canSave = true, state;
 
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(S.KEY); } catch { canSave = false; }
   if (!raw) return S.fresh();
-  try { return S.normalise(JSON.parse(raw)); } catch {
+  try {
+    const d = JSON.parse(raw), next = S.normalise(d);
+    if (d.v === 1) try { localStorage.setItem(S.KEY + '-v1', raw); } catch { /* the converted copy still works */ }
+    return next;
+  } catch {
     // Never overwrite data we could not read: put it aside first.
     try { localStorage.setItem(S.KEY + '-unreadable-' + Date.now(), raw); } catch { canSave = false; }
     return S.fresh();
@@ -46,97 +51,143 @@ ${happy ? '<circle cx="95" cy="142" r="5" fill="#2b1230"/><circle cx="125" cy="1
     : '<path d="M88 142q7 6 14 0M118 142q7 6 14 0M104 161h12" fill="none" stroke="#2b1230" stroke-width="4" stroke-linecap="round"/>'}
 <circle cx="83" cy="156" r="6" fill="#ff9c9c"/><circle cx="137" cy="156" r="6" fill="#ff9c9c"/></svg>`;
 
-function today() {
-  const days = S.week(state), n = days.filter(d => d.done).length;
+const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
+const framed = self !== top;
+
+function home() {
+  const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active, next = S.nextUp(state);
+  const cell = d => `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${d.done ? ', worked out' : ''}">${d.date.getDate()}</li>`;
   return `<section class="hero"><div><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
-<p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'A fresh week to fill in'}</p></div>${buddy(n > 0)}
-<ol class="week" aria-label="This week">${days.map(d => `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''}"
-aria-label="${d.date.toLocaleDateString([], { weekday: 'long' })}${d.done ? ', worked out' : ''}"><span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span><b>${d.date.getDate()}</b></li>`).join('')}</ol></section>
-<section class="pad"><h2>Pick a workout</h2>${state.routines.map(r => `<div class="routine">
-<button class="go" data-do="start" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(r.exercises.join(', ') || 'No exercises yet')}</span></button>
-<button class="text" data-do="edit" data-id="${esc(r.id)}" aria-label="Edit ${esc(r.name)}">Edit</button></div>`).join('')}
-<div class="row"><button data-do="start">Empty workout</button><button data-do="new">New routine</button></div></section>`;
-}
-function active() {
-  const a = state.active;
-  return `<section class="pad"><h1>${esc(a.name)}</h1><p class="soft">Started ${new Date(a.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Grey numbers are from last time; tick to repeat them.</p>
-${a.exercises.map((e, i) => {
-    const last = S.lastSets(state, e.name, a.unit);
-    return `<div class="ex"><header><h2>${esc(e.name)}</h2><button class="text" data-do="drop-ex" data-i="${i}" aria-label="Remove ${esc(e.name)}">Remove</button></header>
-<div class="set head"><span>Set</span><span>${a.unit}</span><span>Reps</span><span>Done</span></div>
-${e.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}"><span>${j + 1}</span>
-${['w', 'r'].map(k => `<input id="${k}-${i}-${j}" data-i="${i}" data-j="${j}" data-k="${k}" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(s[k])}" placeholder="${esc(last[j]?.[k] ?? '')}" aria-label="${esc(e.name)} set ${j + 1} ${k === 'w' ? 'weight' : 'reps'}">`).join('')}
-<button id="t-${i}-${j}" class="tick" data-do="tick" data-i="${i}" data-j="${j}" aria-pressed="${s.done}" aria-label="Set ${j + 1} done"><svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11"/></svg></button></div>`).join('')}
-<div class="row"><button id="add-${i}" data-do="add-set" data-i="${i}">Add set</button><button data-do="drop-set" data-i="${i}" ${e.sets.length < 2 ? 'disabled' : ''}>Remove last set</button></div></div>`;
+<p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${buddy(n > 0)}
+<div class="cal"><div class="names" aria-hidden="true">${days.slice(0, 7).map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>
+<ol aria-label="Last week">${days.slice(0, 7).map(cell).join('')}</ol><ol aria-label="This week">${days.slice(7).map(cell).join('')}</ol></div></section>
+<section class="pad"><h2>Pick a workout</h2>${PLAN.map(p => {
+    const on = a?.plan === p.id, tag = on ? 'Continue' : !a && p.id === next ? 'Next up' : '';
+    return `<button class="pick ${tag ? 'hot' : ''}" data-do="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>
+<small>${on ? `${S.doneCount(a)} of ${p.steps.length} done` : `${p.code}, ${p.steps.length - 2} exercises`}</small></span>${tag ? `<em>${tag}</em>` : ''}</button>`;
   }).join('')}
-<form id="add-ex" class="add"><input id="ex-name" list="names" maxlength="80" placeholder="Add an exercise" aria-label="Exercise name" autocomplete="off"><button>Add</button></form>
-<datalist id="names">${[...new Set([...state.routines.flatMap(r => r.exercises), ...state.workouts.flatMap(w => w.exercises.map(e => e.name))])].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-<button class="main" data-do="finish">Finish workout</button><button class="text wide" data-do="discard">Discard workout</button></section>`;
+<details class="tips"><summary>Tips from the plan</summary><ul>
+<li>Pick a weight that leaves 2–3 more reps in you. Start light while learning.</li>
+<li>Lift for 1–2 seconds, lower for 2–3.</li>
+<li>For the first two weeks, do 2 sets of everything. Then do the full sets if you feel recovered.</li>
+<li>When every set hits the top number of reps with good form, go up by the smallest weight.</li>
+<li>On one-sided moves, do both sides and then rest.</li>
+<li>Check bands for damage and anchor them securely.</li>
+<li>Stop if anything causes sharp pain, dizziness or unusual discomfort.</li></ul></details></section>`;
 }
-function editor() {
-  return `<section class="pad"><h1>${draft.id ? 'Edit routine' : 'New routine'}</h1><form id="routine">
-<label for="r-name">Name</label><input id="r-name" maxlength="80" value="${esc(draft.name)}" placeholder="Leg day">
-<label for="r-ex">Exercises, one per line</label><textarea id="r-ex" rows="8" placeholder="Goblet squat&#10;Hip thrust">${esc(draft.text)}</textarea>
-<button class="main">Save routine</button></form><button class="text wide" data-do="cancel">Cancel</button>
-${draft.id ? '<button class="text wide" data-do="drop-routine">Delete routine</button>' : ''}</section>`;
+
+function workout() {
+  const p = S.planOf(state.active.plan);
+  return `<header class="bar"><button class="back" data-do="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button><p class="count"></p><button data-do="jump" data-i="${p.steps.length}">Finish</button></header>
+<section class="preview"></section>
+<div class="pager" aria-label="Workout steps">${p.steps.map(() => '<article></article>').join('')}<article></article></div>`;
 }
+function preview() {
+  const a = state.active, p = S.planOf(a.plan);
+  return `<h1>${esc(p.name)}</h1><ol>${p.steps.map((s, i) => `<li><button data-do="jump" data-i="${i}" class="${a.done[s.id] ? 'ok' : ''}" ${i === a.at ? 'aria-current="step"' : ''} aria-label="${esc(S.nameOf(s, a))}${a.done[s.id] ? ', done' : ''}">
+<i>${a.done[s.id] ? check : i + 1}</i><span>${esc(s.kind === 'cardio' ? 'Cardio' : S.nameOf(s, a))}</span></button></li>`).join('')}</ol>`;
+}
+const stats = x => `<dl class="stats">${x.map(([big, small]) => `<div><dd>${big}</dd><dt>${small}</dt></div>`).join('')}</dl>`;
+function card(i) {
+  const a = state.active, steps = S.planOf(a.plan).steps, s = steps[i];
+  if (!s) {
+    const left = steps.filter(x => !a.done[x.id]), n = steps.length - left.length;
+    return `<div class="what end">${buddy(n > 0)}<h2>${left.length ? `${n} of ${steps.length} done` : 'All done!'}</h2>
+<p>${left.length ? `Still open: ${esc(left.map(x => S.nameOf(x, a)).join(', '))}.` : 'Everything is checked off.'}</p></div>
+<button class="main" data-do="finish" ${n ? '' : 'disabled'}>Finish workout</button><button class="text" data-do="discard">Discard workout</button>`;
+  }
+  const swapped = !!a.swap[s.id] && !!s.alt, other = swapped ? s.name : s.alt, done = !!a.done[s.id];
+  let body, option = '';
+  if (s.kind === 'warmup') {
+    body = `<ul class="moves">${s.moves.map(([m, n]) => `<li><span>${esc(m)}</span><b>${n}</b></li>`).join('')}</ul><p class="soft">${esc(s.practice)}</p>`;
+  } else if (s.kind === 'cardio') {
+    body = stats(swapped ? [['30', 'minutes'], ['1–3', 'level']] : [['30', 'minutes'], ['2–3', 'mph'], ['0–3%', 'incline']]) + `<p class="soft">${esc(s.note)}</p>`;
+  } else {
+    const sets = S.setsFor(s, S.easing(state));
+    body = stats([[sets, 'sets'], [s.reps, swapped ? s.altPer : s.per], [s.rest, 'sec rest']])
+      + (sets < s.sets ? `<p class="soft">${sets} sets for your first two weeks, then ${s.sets}.</p>` : '');
+  }
+  if (other) {
+    const why = s.kind === 'cardio' ? 'Or do this instead' : swapped ? 'Or go back to' : 'Gym packed? Do this instead';
+    option = `<div class="other"><div><small>${why}</small><b>${esc(other)}</b></div><button data-do="swap" data-i="${i}" aria-label="Swap to ${esc(other)}">Swap</button></div>`;
+  } else if (s.kind === 'exercise') option = '<div class="other"><div><small>Gym packed?</small><b>All you need is a yoga mat</b></div></div>';
+  return `<div class="what"><h2>${esc(S.nameOf(s, a))}</h2>${body}</div>${option}
+<button class="main ${done ? 'ok' : ''}" data-do="check" data-i="${i}" aria-pressed="${done}">${check}${done ? 'Done' : 'Check off'}</button>`;
+}
+// Redraws the workout in place, so the swipe position is never lost.
+function paint() {
+  $('.preview').innerHTML = preview();
+  $('.count').textContent = `${S.doneCount(state.active)} of ${S.planOf(state.active.plan).steps.length} done`;
+  [...$('.pager').children].forEach((el, i) => { el.innerHTML = card(i); el.inert = i !== state.active.at; });
+}
+const step = () => { const c = $('.pager').children; return c[1].offsetLeft - c[0].offsetLeft; };
+function slide(i, smooth = true) {
+  $('.pager').scrollTo({ left: i * step(), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
+}
+main.addEventListener('scroll', e => {
+  if (!e.target.matches?.('.pager') || !state.active) return;
+  const i = Math.max(0, Math.min(e.target.children.length - 1, Math.round(e.target.scrollLeft / step())));
+  if (i === state.active.at) return;
+  state.active.at = i; save();
+  [...e.target.children].forEach((el, n) => { el.inert = n !== i; });
+  document.querySelectorAll('.preview li button').forEach((b, n) => (n === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+}, true);
+let turning;
+addEventListener('resize', () => {
+  if (view !== 'workout') return;
+  const at = turning ?? state.active.at; turning = at;
+  requestAnimationFrame(() => { if (view === 'workout') slide(at, false); turning = undefined; });
+});
+
 function history() {
   const all = [...state.workouts].sort((a, b) => b.start.localeCompare(a.start));
   return `<section class="pad"><h1>History</h1>${all.length ? all.map(w => `<details class="past" data-id="${esc(w.id)}" ${open === w.id ? 'open' : ''}>
-<summary><b>${esc(w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.exercises.reduce((n, e) => n + e.sets.length, 0)} sets</span></summary>
-<dl>${w.exercises.map(e => `<dt>${esc(e.name)}</dt><dd>${e.sets.map(s => s.w ? `${s.w} ${w.unit} × ${s.r}` : `${s.r} reps`).join(', ')}</dd>`).join('')}</dl>
+<summary><b>${esc(w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.steps.length} of ${w.total} done</span></summary>
+<ul>${w.steps.map(s => `<li>${esc(s.name)}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
 <button class="text" data-do="drop-workout" data-id="${esc(w.id)}">Delete workout</button></details>`).join('')
-    : `<div class="empty">${buddy(false)}<p>Finished workouts will show up here.</p></div>`}</section>`;
-}
-const framed = self !== top;
-function settings() {
-  return `<section class="pad"><h1>Settings</h1><h2>Weights in</h2><div class="row">${['lb', 'kg'].map(u => `<button data-do="unit" data-u="${u}" aria-pressed="${state.unit === u}">${u}</button>`).join('')}</div>
-<p class="soft">Used for new workouts. Old ones keep the unit they were logged in.</p>
-<h2>Backup</h2><p>Workouts are saved only on this phone. Deleting the app deletes them, so save a backup now and then.</p>
-${framed ? '<p class="soft">Saving a backup file works in the installed app, not in this preview.</p>' : '<button class="main" data-do="export">Save a backup</button>'}
+    : `<div class="empty">${buddy(false)}<p>Finished workouts will show up here.</p></div>`}
+<h2>Backup</h2><p class="soft">Workouts are saved only on this phone. Deleting the app deletes them, so save a backup now and then.</p>
+${framed ? '<p class="soft">Saving a backup works in the installed app, not in this preview.</p>' : '<button class="wide" data-do="export">Save a backup</button>'}
 <label class="file" for="restore">Restore from a backup<input id="restore" type="file" accept=".json,application/json"></label></section>`;
 }
-function render(focus) {
-  main.innerHTML = view === 'history' ? history() : view === 'settings' ? settings() : draft ? editor() : state.active ? active() : today();
+function render() {
+  if (view === 'workout' && !state.active) view = 'home';
+  document.body.classList.toggle('lift', view === 'workout');
+  main.innerHTML = { home, history, workout }[view]();
+  if (view === 'workout') { const at = state.active.at; paint(); slide(at, false); }
   document.querySelectorAll('nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === view));
-  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }
-const go = () => { render(); scrollTo(0, 0); };
+const go = v => { if (v) view = v; render(); scrollTo(0, 0); };
 
 const does = {
-  start(d) { S.startWorkout(state, state.routines.find(r => r.id === d.id)); save(); go(); },
-  new() { draft = { id: '', name: '', text: '' }; go(); },
-  edit(d) { const r = state.routines.find(x => x.id === d.id); draft = { id: r.id, name: r.name, text: r.exercises.join('\n') }; go(); },
-  cancel() { draft = null; go(); },
-  async 'drop-routine'() {
-    if (!await ask('Delete this routine? Past workouts stay.', 'Delete')) return;
-    state.routines = state.routines.filter(r => r.id !== draft.id); draft = null; save(); go();
+  home() { if (!S.doneCount(state.active)) { state.active = null; save(); } go('home'); }, // just looking
+  async pick(d) {
+    const a = state.active;
+    if (a?.plan !== d.id) {
+      if (a && S.doneCount(a)) {
+        if (!await ask(`${S.planOf(a.plan).name} is still going. Save it as is and start this one?`, 'Save and start')) return;
+        S.finishWorkout(state);
+      }
+      S.startWorkout(state, d.id); save();
+    }
+    go('workout');
   },
-  tick(d) {
-    if (!S.toggleSet(state, state.active.exercises[d.i], +d.j)) { toast('Add the reps first'); document.getElementById(`r-${d.i}-${d.j}`).focus(); return; }
-    save(); render(`t-${d.i}-${d.j}`);
+  jump(d) { slide(+d.i); },
+  check(d) {
+    const i = +d.i, on = S.toggle(state, S.planOf(state.active.plan).steps[i].id);
+    save(); paint();
+    if (on) slide(S.nextOpen(state.active, i)); else $('.pager').children[i].querySelector('.main').focus({ preventScroll: true });
   },
-  'add-set'(d) { S.addSet(state.active.exercises[d.i]); save(); render(`add-${d.i}`); },
-  async 'drop-set'(d) {
-    const sets = state.active.exercises[d.i].sets, s = sets.at(-1);
-    if ((s.r || s.w) && !await ask('Remove the last set and its numbers?', 'Remove')) return;
-    sets.pop(); save(); render(`add-${d.i}`);
+  swap(d) {
+    S.swap(state, S.planOf(state.active.plan).steps[d.i].id); save(); paint();
+    $('.pager').children[d.i].querySelector('[data-do=swap]').focus({ preventScroll: true });
   },
-  async 'drop-ex'(d) {
-    const e = state.active.exercises[d.i];
-    if (e.sets.some(s => s.r || s.w) && !await ask(`Remove ${e.name} and its sets?`, 'Remove')) return;
-    state.active.exercises.splice(d.i, 1); save(); render();
-  },
-  finish() {
-    if (!S.finishWorkout(state)) return toast('Log at least one set first');
-    save(); go(); toast(canSave ? 'Workout saved' : 'Could not save on this phone');
-  },
-  async discard() { if (await ask('Discard this workout? It will not be saved.', 'Discard')) { state.active = null; save(); go(); } },
+  finish() { if (S.finishWorkout(state)) { save(); go('home'); toast(canSave ? 'Workout saved' : 'Could not save on this phone'); } },
+  async discard() { if (await ask('Discard this workout? It will not be saved.', 'Discard')) { state.active = null; save(); go('home'); } },
   async 'drop-workout'(d) {
     if (!await ask('Delete this workout for good?', 'Delete')) return;
     state.workouts = state.workouts.filter(w => w.id !== d.id); save(); render();
   },
-  unit(d) { state.unit = d.u; save(); render(); },
   async export() {
     const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
     const file = new File([JSON.stringify(state, null, 1)], `workouts-${day}.json`, { type: 'application/json' });
@@ -151,30 +202,11 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.view) { view = b.dataset.view; go(); } else if (b.dataset.do) does[b.dataset.do](b.dataset);
 });
-main.addEventListener('input', e => {
-  const { i, j, k } = e.target.dataset;
-  if (k) { state.active.exercises[i].sets[j][k] = e.target.value; save(); }
-  if (e.target.id === 'r-name') draft.name = e.target.value;
-  if (e.target.id === 'r-ex') draft.text = e.target.value;
-});
-main.addEventListener('submit', e => {
-  e.preventDefault();
-  if (e.target.id === 'add-ex') {
-    const name = $('#ex-name').value.trim(); if (!name) return;
-    state.active.exercises.push(S.newExercise(state, name, state.active.unit)); save(); render('ex-name');
-  } else {
-    const name = draft.name.trim(), exercises = draft.text.split('\n').map(x => x.trim().slice(0, 80)).filter(Boolean);
-    if (!name || !exercises.length) return toast('Add a name and at least one exercise');
-    const old = state.routines.find(r => r.id === draft.id);
-    if (old) Object.assign(old, { name, exercises }); else state.routines.push({ id: S.uid(), name, exercises });
-    draft = null; save(); go();
-  }
-});
 main.addEventListener('change', async e => {
   if (e.target.id !== 'restore' || !e.target.files[0]) return;
   let next;
   try { next = S.normalise(JSON.parse(await e.target.files[0].text())); } catch { toast('That file is not a workout backup'); return render(); }
-  if (await ask(`Replace everything on this phone with this backup (${next.workouts.length} workouts)?`, 'Replace')) { state = next; draft = null; save(); toast(canSave ? 'Backup restored' : 'Could not save on this phone'); }
+  if (await ask(`Replace everything on this phone with this backup (${next.workouts.length} workouts)?`, 'Replace')) { state = next; S.settle(state); save(); toast(canSave ? 'Backup restored' : 'Could not save on this phone'); }
   render();
 });
 main.addEventListener('toggle', e => {
@@ -182,15 +214,17 @@ main.addEventListener('toggle', e => {
 }, true);
 
 state = load();
+S.settle(state);
 save();
+if (state.active) view = 'workout'; // back to where she was
 render();
 
-// Re-check the week when the app comes back to the front, unless she is mid-entry.
+// Coming back to the front: refresh the calendar and close a forgotten workout.
 let reg;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   reg?.update().catch(() => {});
-  if (view === 'today' && !state.active && !draft) render();
+  if (S.settle(state)) { save(); render(); } else if (view === 'home') render();
 });
 if (!framed && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(r => { reg = r; }).catch(() => {});

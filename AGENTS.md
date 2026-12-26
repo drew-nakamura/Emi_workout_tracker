@@ -11,6 +11,7 @@ A personal workout tracker for one person, Emi, on her iPhone. It is a PWA: host
 ## Layout
 
 - `public/` is the whole app, and the only folder to host.
+  - `js/plan.js`: the four workouts. Content only; `docs/workout-plan.md` is the source, and a test compares them
   - `js/store.js`: all data logic, no DOM
   - `js/app.js`: screens and events
   - `sw.js`: offline cache. New files must be added to its `FILES` list.
@@ -42,7 +43,15 @@ A personal workout tracker for one person, Emi, on her iPhone. It is a PWA: host
 
 The preview runs in a sandboxed frame: no service worker, downloads, share sheet or `window.confirm`. Use the in-page `ask()` box. Offline, install and backup files are tested by the smoke test and on the hosted version. Preview data is separate from the phone's.
 
+## How it works now
+
+- Home: calendar of last week and this week (Sunday to Saturday), then the four workouts named by focus. The one after her last is marked "Next up".
+- Workout: the top third previews every step and doubles as navigation. Below it, one swipeable card per step: warm-up, exercises, cardio, finish. Each shows sets, reps and rest, a swap for when the gym is packed, and one big check-off button.
+- Drew asked for check-off only for now. No weights, set-by-set logging, timers or routine editor.
+- The plan's beginner weeks are built in: 2 sets of everything until 14 days after her first workout.
+- A workout left for 12 hours closes itself and keeps what was checked.
+- Saved data is version 2. Version 1 (weights and reps) converts in `normalise`.
+
 ## Status
 
-- Style, starter routines and default pounds are first guesses. Ask Drew what Emi likes before building on them.
 - Not hosted yet. The repo is private, and GitHub Pages needs a public repo on a free account. Cloudflare Pages can host a private repo for free: no build command, output folder `public`.
