@@ -1,0 +1,61 @@
+// Uses the real app in a phone-sized browser. SHOTS=folder also saves screenshots.
+const { chromium, devices } = require('playwright'), assert = require('assert'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '../public');
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, q.url === '/' ? 'index.html' : path.normalize(q.url.split('?')[0]));
+  if (!fs.existsSync(f)) return r.writeHead(404).end();
+  r.writeHead(200, { 'content-type': types[f.split('.').pop()] }).end(fs.readFileSync(f));
+});
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const b = await chromium.launch(), errors = [];
+  try {
+    const { defaultBrowserType, ...phone } = devices['iPhone 13'];
+    const c = await b.newContext(phone), p = await c.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    const shot = async n => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
+    const btn = n => p.getByRole('button', { name: n, exact: true });
+    await p.goto(`http://localhost:${server.address().port}/`);
+    await shot('1-today');
+    await p.locator('.go').first().click();
+    await btn('Finish workout').click();
+    await p.getByText('Log at least one set first').waitFor();
+    await p.fill('#w-0-0', '40'); await p.fill('#r-0-0', '10'); await p.click('#t-0-0');
+    await p.fill('#r-0-1', '8');
+    await p.fill('#ex-name', '<b>Curl</b>'); await btn('Add').click();
+    await p.reload();
+    assert.equal(await p.inputValue('#w-0-0'), '40');
+    assert.equal(await p.inputValue('#r-0-1'), '8');
+    assert.equal(await p.locator('.ex h2').last().textContent(), '<b>Curl</b>');
+    await shot('2-workout');
+    await btn('Finish workout').click();
+    await p.getByText('Nice work, Emi').waitFor();
+    await btn('History').click();
+    await p.locator('summary').click();
+    await p.getByText('40 lb × 10, 8 reps').waitFor();
+    await shot('3-history');
+    await btn('Settings').click(); await shot('4-settings');
+    const [dl] = await Promise.all([p.waitForEvent('download'), btn('Save a backup').click()]);
+    const backup = await dl.path();
+    await btn('History').click(); await p.locator('summary').waitFor();
+    await btn('Delete workout').click();
+    await p.locator('dialog .yes').click();
+    await p.getByText('Finished workouts will show up here').waitFor();
+    await btn('Settings').click();
+    await p.setInputFiles('#restore', backup); await p.locator('dialog .yes').click();
+    await p.getByText('Backup restored').waitFor();
+    await btn('Today').click(); await btn('New routine').click();
+    await p.fill('#r-name', 'Mine'); await p.fill('#r-ex', 'One\nTwo'); await btn('Save routine').click();
+    await p.getByText('One, Two').waitFor();
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'sideways scroll');
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.waitForFunction(() => navigator.serviceWorker.controller);
+    server.closeAllConnections(); await new Promise(r => server.close(r));
+    await p.reload(); await p.getByText('Nice work, Emi').waitFor();
+    await p.emulateMedia({ colorScheme: 'dark' }); await shot('5-dark-offline');
+    assert.deepEqual(errors, []);
+    console.log('Smoke test passed, including offline');
+  } finally { await b.close(); server.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,12 @@
+{
+  "name": "emi-workout-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 -d public",
+    "stamp": "node tools/stamp.js --write",
+    "icons": "node tools/icons.cjs",
+    "test": "node --test tests/store.test.js",
+    "smoke": "node tests/smoke.cjs"
+  }
+}
