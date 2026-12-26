@@ -64,4 +64,5 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 
 ## Status
 
-- Not hosted yet. The repo is private, and GitHub Pages needs a public repo on a free account. Cloudflare Pages can host a private repo for free: no build command, output folder `public`.
+- Hosting: GitHub Pages at https://drew-nakamura.github.io/Emi_workout_tracker/. `.github/workflows/pages.yml` tests and deploys `public/` on every push to `main`, so a push reaches Emi's phone. It needs the repo to be public and Pages set to "GitHub Actions".
+- The repo is meant to be public: never commit private details. Do not rename it, because that changes the address and she would lose her data.
