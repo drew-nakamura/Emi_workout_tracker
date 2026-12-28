@@ -6,7 +6,7 @@ import { mascot } from './mascot.js';
 const $ = s => document.querySelector(s);
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const main = $('main');
-let view = 'home', open = null, canSave = true, state;
+let view = 'home', open = null, back = 'home', day = null, past = null, canSave = true, state;
 
 function load() {
   let raw = null;
@@ -45,15 +45,36 @@ function ask(text, yes) {
 const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
 const framed = self !== top;
 
+const long = d => d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+const title = w => S.planOf(w.plan)?.name || w.name;
+const names = days => `<div class="names" aria-hidden="true">${days.map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>`;
+// One calendar day, on Home and in the Calendar tab. Tapping it opens the day panel.
+function cell(d) {
+  const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || (w[0].custom ? w[0].name : 'Workout')).replace('& ', '&\u00a0') : '';
+  return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}"><button data-do="day" data-day="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc([long(d.date), ...w.map(title)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small${label.split(/\s/).some(x => x.length > 8) ? ' class="long"' : ''}>${esc(label)}</small></button></li>`;
+}
+function calendar() {
+  const week = S.twoWeeks(state).slice(0, 7);
+  return `<section class="months"><h1>Calendar</h1>${S.months(state).map(m => {
+    const n = m.days.filter(d => d.done).length;
+    return `<section id="m-${m.key}"><h2>${m.date.toLocaleDateString([], { month: 'long', year: 'numeric' })}${n ? `<span>${n} workout day${n > 1 ? 's' : ''}</span>` : ''}</h2>
+<div class="cal">${names(week)}<ol style="--first:${m.date.getDay() + 1}">${m.days.map(cell).join('')}</ol></div></section>`;
+  }).join('')}</section>`;
+}
+// The panel for one day: what she did, and a way to add something she forgot to log.
+function dayPanel(key, adding) {
+  const done = state.workouts.filter(w => S.dayKey(new Date(w.start)) === key).sort((a, b) => a.start.localeCompare(b.start));
+  $('#day').innerHTML = `<h2 tabindex="-1" autofocus>${long(S.dayOf(key))}</h2>${adding
+    ? PLAN.map(p => `<button class="pick" data-do="past" data-id="${p.id}" data-day="${key}"><b>${esc(p.name)}</b></button>`).join('') + `<button class="pick own" data-do="write" data-day="${key}"><b>Something Else</b></button>`
+    : (done.map(w => `<button class="did-it" data-do="show" data-id="${esc(w.id)}"><b>${esc(title(w))}</b><small>See details</small></button>`).join('') || '<p class="soft">No workout on this day.</p>')
+      + `<button class="main" data-do="add" data-day="${key}">Add workout</button>`}<button class="text wide" data-do="close">Close</button>`;
+}
+
 function home() {
   const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active;
-  const cell = d => {
-    const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || (w[0].custom ? w[0].name : 'Workout')).replace('& ', '&\u00a0') : '';
-    return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => S.planOf(x.plan)?.name || x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small${label.split(/\s/).some(x => x.length > 8) ? ' class="long"' : ''}>${esc(label)}</small></li>`;
-  };
   return `<section class="hero"><div class="hello"><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
 <p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${mascot(n > 0)}
-<div class="cal"><div class="names" aria-hidden="true">${days.slice(0, 7).map(d => `<span>${d.date.toLocaleDateString([], { weekday: 'narrow' })}</span>`).join('')}</div>
+<div class="cal">${names(days.slice(0, 7))}
 <ol aria-label="Last week">${days.slice(0, 7).map(cell).join('')}</ol><ol aria-label="This week">${days.slice(7).map(cell).join('')}</ol></div></section>
 <section class="pad"><h2>Pick a workout</h2>${PLAN.map(p => {
     const on = a?.plan === p.id, tag = on ? 'Continue' : '';
@@ -154,15 +175,26 @@ addEventListener('resize', () => {
 // A free-form workout. What she types is kept as a draft until she saves it.
 function write() {
   const d = state.draft || { title: '', note: '' };
-  return `<section class="pad"><h1>Something Else</h1><form id="own">
+  return `<section class="pad"><h1>Something Else</h1>${day ? `<p class="when">${long(S.dayOf(day))}</p>` : ''}<form id="own">
 <label for="own-title">Title</label><input id="own-title" maxlength="40" autocomplete="off" enterkeyhint="next" value="${esc(d.title)}" placeholder="Cardio Day">
 <label for="own-note">What did you do?</label><textarea id="own-note" rows="6" maxlength="2000" placeholder="45 minutes of StairMaster, then 20 minutes of bike">${esc(d.note)}</textarea>
 <button class="main">Save workout</button></form></section>`;
 }
+// One of the four workouts for an earlier day: a short checklist, with everything checked to begin with.
+function log() {
+  const a = past, p = S.planOf(a.plan);
+  return `<section class="pad"><h1>${esc(p.name)}</h1><p class="when">${long(S.dayOf(a.day))}</p><p class="soft">Uncheck anything you skipped.</p>
+<ul class="log">${p.steps.map((s, i) => {
+    const name = S.nameOf(s, a), unit = WEIGHTS[name], on = !!a.done[s.id], other = s.alt && (a.swap[s.id] ? s.name : s.alt);
+    return `<li class="${on ? '' : 'off'}"><button class="tick" data-do="tick" data-id="${s.id}" aria-pressed="${on}"><i>${on ? check : ''}</i><b>${esc(name)}</b></button>${unit && on
+      ? `<label for="p-${i}"><input id="p-${i}" data-w="${esc(name)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" value="${esc(S.thisWeight(state, name, a))}" aria-label="${esc(name)} weight, ${unit}"><span>${unit}</span></label>` : ''}${other && on
+      ? `<button class="text" data-do="tick-swap" data-id="${s.id}">Swap to ${esc(other)}</button>` : ''}</li>`;
+  }).join('')}</ul><button class="main" data-do="save-past">Save workout</button></section>`;
+}
 function history() {
   const all = [...state.workouts].sort((a, b) => b.start.localeCompare(a.start));
   return `<section class="pad"><h1>History</h1>${all.length ? all.map(w => `<details class="past" data-id="${esc(w.id)}" ${open === w.id ? 'open' : ''}>
-<summary><b>${esc(S.planOf(w.plan)?.name || w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}${w.custom ? '' : `, ${w.steps.length} of ${w.total} done`}</span></summary>
+<summary><b>${esc(title(w))}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}${w.custom ? '' : `, ${w.steps.length} of ${w.total} done`}</span></summary>
 ${w.note ? `<p class="note">${esc(w.note)}</p>` : ''}<ul>${w.steps.map(s => `<li>${esc(s.name)}${s.weight != null ? ` <b>${s.weight} ${WEIGHTS[s.name] || 'lb'}</b>` : ''}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
 <button class="text" data-do="drop-workout" data-id="${esc(w.id)}">Delete workout</button></details>`).join('')
     : `<div class="empty">${mascot(false)}<p>Finished workouts will show up here.</p></div>`}
@@ -173,17 +205,46 @@ ${framed ? '<p class="soft">Saving a backup works in the installed app, not in t
 function render() {
   if (view === 'workout' && !state.active) view = 'home';
   document.body.classList.toggle('lift', view === 'workout');
-  main.innerHTML = { home, history, workout, write }[view]();
+  main.innerHTML = { home, calendar, history, workout, write, log }[view]();
   if (view === 'workout') { const at = state.active.at; paint(); slide(at, false); center(at, false); }
   document.querySelectorAll('nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === view));
 }
-const go = v => { if (v) view = v; render(); scrollTo(0, 0); refresh(); };
+const go = v => {
+  if (v) view = v;
+  render(); scrollTo(0, 0);
+  if (view === 'calendar') $(`#m-${S.dayKey(day ? S.dayOf(day) : new Date()).slice(0, 7)}`)?.scrollIntoView();
+  refresh();
+};
+const saved = () => { save(); go(back); toast(canSave ? 'Workout saved' : 'Could not save on this phone'); };
 // A new version has been downloaded: switch to it, but only from the home screen with no workout under way.
 let stale = false;
-function refresh() { if (stale && view === 'home' && !state.active && !$('#ask').open) location.reload(); }
+function refresh() { if (stale && view === 'home' && !state.active && !$('dialog[open]')) location.reload(); }
 
 const does = {
-  write() { go('write'); },
+  day(d) { dayPanel(d.day); $('#day').showModal(); },
+  add(d) { dayPanel(d.day, true); $('#day h2').focus(); },
+  close() { $('#day').close(); },
+  show(d) { $('#day').close(); open = d.id; go('history'); $('.past[open]')?.scrollIntoView({ block: 'center' }); },
+  // From the day panel this has a day. From Home it is for today, or for the day of an unfinished note.
+  write(d) {
+    $('#day').close(); back = view;
+    day = d.day ? (d.day === S.dayKey(new Date()) ? null : d.day) : state.draft?.day ?? null;
+    if (state.draft) { const { day: _, ...text } = state.draft; state.draft = day ? { ...text, day } : text; save(); }
+    go('write');
+  },
+  past(d) {
+    $('#day').close(); back = view; day = d.day;
+    if (past?.plan !== d.id || past.day !== d.day) past = S.pastWorkout(d.id, d.day);
+    go('log');
+  },
+  tick(d) { if (past.done[d.id]) delete past.done[d.id]; else past.done[d.id] = true; render(); $(`.tick[data-id="${d.id}"]`).focus({ preventScroll: true }); },
+  'tick-swap'(d) { if (past.swap[d.id]) delete past.swap[d.id]; else past.swap[d.id] = true; render(); $(`[data-do=tick-swap][data-id="${d.id}"]`).focus({ preventScroll: true }); },
+  'save-past'() {
+    const bad = [...document.querySelectorAll('.log input')].find(x => x.value.trim() && S.num(x.value) == null);
+    if (bad) { toast('That weight does not look right'); bad.focus(); return; }
+    if (!S.logPast(state, past)) { toast('Check at least one thing first'); return; }
+    past = null; saved();
+  },
   home() { if (!S.doneCount(state.active) && !Object.keys(state.active.weights).length) { state.active = null; save(); } go('home'); }, // just looking
   async pick(d) {
     const a = state.active;
@@ -221,8 +282,7 @@ const does = {
     state.workouts = state.workouts.filter(w => w.id !== d.id); save(); render();
   },
   async export() {
-    const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-    const file = new File([JSON.stringify(state, null, 1)], `workouts-${day}.json`, { type: 'application/json' });
+    const file = new File([JSON.stringify(state, null, 1)], `workouts-${S.dayKey(new Date())}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -232,27 +292,28 @@ const does = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.view) { view = b.dataset.view; go(); } else if (b.dataset.do) does[b.dataset.do](b.dataset);
+  if (b.dataset.view) { day = null; go(b.dataset.view); } else if (b.dataset.do) does[b.dataset.do](b.dataset);
 });
 main.addEventListener('input', e => {
   const name = e.target.dataset.w; if (!name) return;
   e.target.value = e.target.value.replace(/[^\d.,]/g, '');
-  state.active.weights[name] = e.target.value; save();
+  if (view === 'log') past.weights[name] = e.target.value; else { state.active.weights[name] = e.target.value; save(); }
 });
 main.addEventListener('input', e => {
   if (!e.target.closest('#own')) return;
   const title = $('#own-title').value, note = $('#own-note').value;
-  if (title || note) state.draft = { title, note }; else delete state.draft;
+  if (title || note) state.draft = { title, note, ...(day ? { day } : {}) }; else delete state.draft;
   save();
 });
 main.addEventListener('submit', e => {
   e.preventDefault();
-  if (!S.logCustom(state, $('#own-title').value, $('#own-note').value)) { toast('Give it a title first'); $('#own-title').focus(); return; }
-  save(); go('home'); toast(canSave ? 'Workout saved' : 'Could not save on this phone');
+  if (!S.logCustom(state, $('#own-title').value, $('#own-note').value, S.timeOn(day))) { toast('Give it a title first'); $('#own-title').focus(); return; }
+  saved();
 });
 main.addEventListener('keydown', e => { if (e.target.id === 'own-title' && e.key === 'Enter') { e.preventDefault(); $('#own-note').focus(); } });
+$('#day').addEventListener('click', e => { if (e.target.id === 'day') e.target.close(); }); // a tap outside the panel
 main.addEventListener('focusin', e => { if (e.target.dataset.w) e.target.select(); });
-main.addEventListener('focusout', e => { if (e.target.dataset.w) scrollTo(0, 0); }); // iPhones can leave the page shifted after the keyboard closes
+main.addEventListener('focusout', e => { if (e.target.dataset.w && view === 'workout') scrollTo(0, 0); }); // iPhones can leave the page shifted after the keyboard closes
 main.addEventListener('keydown', e => { if (e.target.dataset.w && e.key === 'Enter') e.target.blur(); });
 main.addEventListener('change', async e => {
   if (e.target.id !== 'restore' || !e.target.files[0]) return;
@@ -276,7 +337,7 @@ let reg;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   reg?.update().catch(() => {});
-  if (S.settle(state)) { save(); render(); } else if (view === 'home') render();
+  if (S.settle(state)) { save(); render(); } else if (view === 'home' || view === 'calendar') render();
 });
 if (!framed && 'serviceWorker' in navigator) {
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { stale = true; refresh(); });

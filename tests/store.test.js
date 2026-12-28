@@ -75,6 +75,26 @@ test('a custom workout keeps its title and note, counts on the calendar, and lea
   assert.equal(S.twoWeeks(s, day)[9].workouts[0].name, 'Cardio Day');
   assert.ok(S.easing(s, new Date(2026, 5, 1))); // the two-week start counts from her first plan workout
 });
+test('adding a workout to an earlier day: right day, right weights, and later weights stay the latest', () => {
+  const s = S.fresh(), now = new Date(2026, 2, 12, 9), log = (key, w) => {
+    const a = S.pastWorkout('lower-a', key, now), step = S.planOf('lower-a').steps.find(x => WEIGHTS[x.name]);
+    if (w) a.weights[step.name] = w; assert.equal(S.logPast(s, a), true); return step.name;
+  };
+  const name = log('2026-03-10', '50'); log('2026-03-01', '30'); log('2026-03-05');
+  const on = key => s.workouts.find(w => S.dayKey(new Date(w.start)) === key);
+  assert.equal(on('2026-03-05').steps.find(x => x.name === name).weight, 30); // from the 1st, not the 10th
+  assert.equal(S.lastWeight(s, name), 50); assert.equal(on('2026-03-10').steps.length, on('2026-03-10').total);
+  const none = S.pastWorkout('lower-a', '2026-03-02', now); none.done = {}; assert.equal(S.logPast(s, none), false);
+  S.logCustom(s, 'Hike', '', S.timeOn('2025-12-31', now)); assert.equal(on('2025-12-31').name, 'Hike');
+  assert.equal(S.timeOn('2026-03-12', now), now);
+  s.draft = { title: 'x', note: '', day: '2026-03-03' }; assert.deepEqual(S.normalise(JSON.parse(JSON.stringify(s))), s);
+});
+test('the big calendar has every day of last year and this year, or back to her first workout', () => {
+  const s = S.fresh(), now = new Date(2028, 1, 28, 9), m = S.months(s, now);
+  assert.equal(m.length, 24); assert.equal(m[0].key, '2027-01'); assert.equal(m[13].days.length, 29);
+  assert.equal(m.flatMap(x => x.days).filter(d => d.today).length, 1); assert.deepEqual(m[13].days.map(d => d.future).slice(26), [false, false, true]);
+  s.workouts.push(did('lower-a', new Date(2025, 5, 9, 18))); assert.equal(S.months(s, now)[5].days[8].done, true);
+});
 test('a forgotten workout is saved on the day it happened', () => {
   const s = S.fresh(), mon = new Date(2026, 2, 2, 18);
   S.startWorkout(s, 'upper-b', mon); S.toggle(s, 'warmup', mon);

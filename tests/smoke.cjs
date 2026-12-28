@@ -105,6 +105,23 @@ const server = http.createServer((q, r) => {
     await p.reload();
     await p.locator('.cal').getByText('Quads').first().waitFor(); await shot('7-calendar');
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.cal li')].filter(x => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight).map(x => x.innerText)), []);
+    // Adding to an earlier day, from Home: one of the four workouts.
+    await p.locator('.cal button').nth(1).click(); await p.locator('#day').getByText('See details').waitFor(); await shot('8a-day');
+    await btn('Add workout').click(); await shot('8b-choose'); await p.locator('#day .pick').first().click();
+    await p.getByText('Uncheck anything you skipped').waitFor(); await p.locator('.tick').nth(6).click();
+    await p.locator('.log input').first().fill('1.2.3'); await btn('Save workout').click(); await p.getByText('That weight does not look right').waitFor();
+    await p.locator('.log input').first().fill('70'); await p.getByRole('button', { name: /^Swap to/ }).nth(1).click(); assert.equal(await p.locator('.log input').first().inputValue(), '70');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); await shot('8c-log');
+    await btn('Save workout').click(); await p.locator('.hero').waitFor(); assert.equal(await p.locator('.cal li').nth(1).locator('sup').innerText(), '+1');
+    // From the Calendar tab: months, no future days, and something else on a day last month.
+    await btn('Calendar').click(); await shot('8d-calendar');
+    const seen = await p.evaluate(() => { const n = new Date(), t = document.querySelector('.now').getBoundingClientRect(); return { months: document.querySelectorAll('.months section').length, view: t.top >= 0 && t.bottom < innerHeight - 60, future: [...document.querySelectorAll('.later button')].every(x => x.disabled), wide: document.documentElement.scrollWidth > innerWidth, cut: [...document.querySelectorAll('.cal button')].filter(x => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight).map(x => x.innerText) }; });
+    assert.deepEqual(seen, { months: 24, view: true, future: true, wide: false, cut: [] });
+    const key = await p.evaluate(() => { const n = new Date(), d = new Date(n.getFullYear(), n.getMonth() - 1, 9); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-09`; });
+    await p.locator(`[data-day="${key}"]`).click(); await p.getByText('No workout on this day').waitFor(); await btn('Add workout').click(); await btn('Something Else').click();
+    await p.fill('#own-title', 'Beach Walk'); await p.reload(); await p.getByText('Finish writing it down').click(); await p.locator('.when').waitFor(); // the day survives too
+    await btn('Save workout').click(); await btn('Calendar').click(); await p.locator(`[data-day="${key}"]`).getByText('Beach').waitFor();
+    await p.locator(`[data-day="${key}"]`).click(); await p.getByText('See details').click(); await p.locator('.past[open]').getByText('Beach Walk').waitFor(); await btn('Home').click();
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.waitForFunction(() => navigator.serviceWorker.controller);
     assert.ok(await p.evaluate(() => document.fonts.check('16px "Garamond App"')), 'font');

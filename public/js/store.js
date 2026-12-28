@@ -42,7 +42,7 @@ export function normalise(d) {
       steps: list(w.steps).map(s => ({ name: str(s.name), detail: String(s.detail ?? '').slice(0, 300), weight: num(s.weight) })),
       ...(w.custom === true ? { custom: true, note: String(w.note ?? '').slice(0, 2000) } : {}),
     })),
-    ...(d.draft ? { draft: { title: String(d.draft.title ?? '').slice(0, 40), note: String(d.draft.note ?? '').slice(0, 2000) } } : {}),
+    ...(d.draft ? { draft: { title: String(d.draft.title ?? '').slice(0, 40), note: String(d.draft.note ?? '').slice(0, 2000), ...(/^\d{4}-\d\d-\d\d$/.test(d.draft.day) ? { day: d.draft.day } : {}) } } : {}),
     active: plan ? {
       id: str(a.id) || uid(), plan: plan.id, start: date(a.start), last: date(a.last || a.start),
       done: flags(a.done, plan), swap: flags(a.swap, plan),
@@ -67,19 +67,19 @@ export function logCustom(state, title, note, now = new Date()) {
 export const doneCount = a => planOf(a.plan).steps.filter(s => a.done[s.id]).length;
 export const nameOf = (step, a) => (a.swap[step.id] && step.alt) || step.name;
 
-// The newest recorded weight for this exercise, from finished workouts. Null if there is none.
-export function lastWeight(state, name) {
+// The newest recorded weight for this exercise, from workouts finished up to `before`. Null if there is none.
+export function lastWeight(state, name, before = '~') {
   let best = null;
   for (const w of state.workouts) {
     const s = w.steps.find(x => x.name === name && x.weight != null);
-    if (s && (!best || w.start > best.start)) best = { start: w.start, weight: s.weight };
+    if (s && w.start <= before && (!best || w.start > best.start)) best = { start: w.start, weight: s.weight };
   }
   return best ? best.weight : null;
 }
 // What the "This time" box holds: what she typed, or last time's weight if she left it alone.
-export const thisWeight = (state, name) => state.active.weights[name] ?? String(lastWeight(state, name) ?? '');
+export const thisWeight = (state, name, a = state.active) => a.weights[name] ?? String(lastWeight(state, name, a.before) ?? '');
 // What gets recorded. An emptied box counts as unchanged.
-const recorded = (state, name) => (Object.hasOwn(WEIGHTS, name) ? num(thisWeight(state, name)) ?? lastWeight(state, name) : null);
+const recorded = (state, name, a) => (Object.hasOwn(WEIGHTS, name) ? num(thisWeight(state, name, a)) ?? lastWeight(state, name, a.before) : null);
 
 export function toggle(state, stepId, now = new Date()) {
   const a = state.active;
@@ -96,12 +96,15 @@ export function nextOpen(a, from) {
   const steps = planOf(a.plan).steps, i = steps.findIndex((s, n) => n > from && !a.done[s.id]);
   return i < 0 ? steps.length : i;
 }
-export function finishWorkout(state, now = new Date()) {
-  const a = state.active, plan = planOf(a.plan);
-  const w = {
-    id: a.id, plan: plan.id, name: plan.name, start: a.start, end: now.toISOString(), total: plan.steps.length,
-    steps: plan.steps.filter(s => a.done[s.id]).map(s => ({ name: nameOf(s, a), detail: '', weight: recorded(state, nameOf(s, a)) })),
+function record(state, a, end) {
+  const plan = planOf(a.plan);
+  return {
+    id: a.id, plan: plan.id, name: plan.name, start: a.start, end, total: plan.steps.length,
+    steps: plan.steps.filter(s => a.done[s.id]).map(s => ({ name: nameOf(s, a), detail: '', weight: recorded(state, nameOf(s, a), a) })),
   };
+}
+export function finishWorkout(state, now = new Date()) {
+  const w = record(state, state.active, now.toISOString());
   state.workouts.push(w);
   state.active = null;
   return w;
@@ -121,12 +124,42 @@ export function easing(state, now = new Date()) {
 }
 export const setsFor = (step, easy) => (easy ? Math.min(step.sets, 2) : step.sets);
 
-// Last week and this week, Sunday to Saturday, in the phone's own time zone.
+// Days as "2026-12-17", in the phone's own time zone.
+export const dayKey = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+export const dayOf = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+// When a workout added to this day counts as done: now for today, midday for an earlier day.
+export const timeOn = (key, now = new Date()) => (!key || key === dayKey(now) ? now : dayOf(key));
+
+function calendar(state, now) {
+  const by = {}, today = dayKey(now);
+  for (const w of [...state.workouts].sort((a, b) => a.start.localeCompare(b.start))) (by[dayKey(new Date(w.start))] ??= []).push(w);
+  return (y, m, n) => {
+    const date = new Date(y, m, n), key = dayKey(date), workouts = by[key] || [];
+    return { date, key, today: key === today, future: date > now, done: workouts.length > 0, workouts };
+  };
+}
+// Last week and this week, Sunday to Saturday.
 export function twoWeeks(state, now = new Date()) {
-  const y = now.getFullYear(), m = now.getMonth(), first = now.getDate() - now.getDay() - 7;
-  return Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(y, m, first + i), key = d.toDateString();
-    const workouts = state.workouts.filter(w => new Date(w.start).toDateString() === key).sort((a, b) => a.start.localeCompare(b.start));
-    return { date: d, today: key === now.toDateString(), future: d > now, done: workouts.length > 0, workouts };
+  const day = calendar(state, now), first = now.getDate() - now.getDay() - 7;
+  return Array.from({ length: 14 }, (_, i) => day(now.getFullYear(), now.getMonth(), first + i));
+}
+// Every month from last January (or her first workout, if earlier) to the end of this year.
+export function months(state, now = new Date()) {
+  const day = calendar(state, now), year = now.getFullYear();
+  const from = Math.min(year - 1, ...state.workouts.map(w => new Date(w.start).getFullYear()));
+  return Array.from({ length: (year - from + 1) * 12 }, (_, i) => {
+    const y = from + Math.floor(i / 12), m = i % 12;
+    return { key: dayKey(new Date(y, m, 1)).slice(0, 7), date: new Date(y, m, 1), days: Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, n) => day(y, m, n + 1)) };
   });
+}
+
+// One of the four workouts, filled in afterwards. It starts with everything checked.
+export function pastWorkout(id, key, now = new Date()) {
+  const start = timeOn(key, now).toISOString();
+  return { id: uid(), plan: id, day: key, start, before: start, done: Object.fromEntries(planOf(id).steps.map(s => [s.id, true])), swap: {}, weights: {} };
+}
+export function logPast(state, a) {
+  if (!doneCount(a)) return false;
+  state.workouts.push(record(state, a, a.start));
+  return true;
 }
