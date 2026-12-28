@@ -47,13 +47,14 @@ The preview runs in a sandboxed frame: no service worker, downloads, share sheet
 
 ## How it works now
 
-- Home: calendar of last week and this week (Sunday to Saturday), with the workout's `short` name inside each day she trained, then the four workouts named by focus. All four look equal, because Drew wants her to choose freely. Only one in progress stands out, marked "Continue".
+- Home: calendar of last week and this week (Sunday to Saturday), with the workout's `short` name inside each day she trained, then the four workouts named by focus, then "Something Else". The four look equal, because Drew wants her to choose freely. Only one in progress stands out, marked "Continue".
 - Workout: a strip of squares on top, scrolled left to right, previews every step and doubles as navigation. It follows the current step. Below it, one swipeable card per step: warm-up, exercises, cardio, finish. Each shows sets, reps and rest, a swap for when the gym is packed, and one big check-off button.
 - Look: Emi chose a pink hydrangea picture with sage leaves and gold outlines (`public/img/flowers.jpg`). It is one light palette, set at the top of `app.css`. Drew wants the colors kept apart, so text never sits straight on the flowers.
 - Font: Emi asked for Garamond. EB Garamond is bundled in `public/fonts/` so it works offline.
 - Mascot: a chibi common myna in a sweatband and sneakers, in `js/mascot.js`. It naps until she has worked out that week, then cheers. Emi loves it and asked for its gold outline. The app icon uses the same drawing (`npm run icons`). Drew had an earlier cat removed.
 - Exercise pictures are in `js/figures.js`, keyed by exercise name: stick figures from joint positions, start and finish, or one for a hold. A new or renamed exercise or swap needs one, and a test checks. `npm run figures` puts them all on one sheet; look at it after any change.
 - Figure notes from Drew: arms stay straight on deadlifts, lateral raises and anything hanging. Hyperextension arms hang down, or hold a plate at the chest once weights are added. The prone bent-knee hip extension picture is unclear; Drew will come back to it.
+- "Something Else", under the four workouts, is a free-form log for today: her own title and a short summary (`custom` and `note` on the saved workout). The title shows on the calendar and in History. Text is kept as `draft` until saved.
 - Weights: two boxes per weighted exercise, "Last time" (read from finished workouts) and "This time", which starts with the same number. One weight per exercise, not per set. The machine and its swap each keep their own. `WEIGHTS` in `plan.js` lists which have a box. Pounds are an assumption; "lb each" means per dumbbell.
 - Drew does not want heel-slide hamstring curls. They are left out of `docs/workout-plan.md`.
 - Names: Emi sees only muscle names, in title case. The plan's own names are for editors: Lower A = Quads & Hamstrings, Upper A (push) = Chest, Shoulders & Core, Lower B = Glutes, Abductors & Calves, Upper B (pull) = Back & Core.

@@ -48,8 +48,8 @@ const framed = self !== top;
 function home() {
   const days = S.twoWeeks(state), n = days.slice(7).filter(d => d.done).length, a = state.active;
   const cell = d => {
-    const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || 'Workout').replace('& ', '&\u00a0') : '';
-    return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => S.planOf(x.plan)?.name || x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small>${esc(label)}</small></li>`;
+    const w = d.workouts, label = w.length ? (S.planOf(w[0].plan)?.short || (w[0].custom ? w[0].name : 'Workout')).replace('& ', '&\u00a0') : '';
+    return `<li class="${d.done ? 'done' : ''} ${d.today ? 'now' : ''} ${d.future ? 'later' : ''}" aria-label="${esc([d.date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }), ...w.map(x => S.planOf(x.plan)?.name || x.name)].join(', '))}"><b>${d.date.getDate()}${w.length > 1 ? `<sup>+${w.length - 1}</sup>` : ''}</b><small${label.split(/\s/).some(x => x.length > 8) ? ' class="long"' : ''}>${esc(label)}</small></li>`;
   };
   return `<section class="hero"><div class="hello"><h1>${n ? 'Nice work, Emi' : 'Ready, Emi?'}</h1>
 <p>${n ? `${n} workout day${n > 1 ? 's' : ''} this week` : 'Pick a workout to start your week'}</p></div>${mascot(n > 0)}
@@ -60,6 +60,7 @@ function home() {
     return `<button class="pick ${tag ? 'hot' : ''}" data-do="pick" data-id="${p.id}"><span><b>${esc(p.name)}</b>
 <small>${on ? `${S.doneCount(a)} of ${p.steps.length} done` : `${p.steps.length - 2} exercises`}</small></span>${tag ? `<em>${tag}</em>` : ''}</button>`;
   }).join('')}
+<button class="pick own" data-do="write"><span><b>Something Else</b><small>${state.draft ? 'Finish writing it down' : 'Write down anything you did'}</small></span></button>
 <details class="tips"><summary>Tips from the plan</summary><ul>
 <li>Pick a weight that leaves 2–3 more reps in you. Start light while learning.</li>
 <li>Lift for 1–2 seconds, lower for 2–3.</li>
@@ -150,11 +151,19 @@ addEventListener('resize', () => {
   requestAnimationFrame(() => { if (view === 'workout') { slide(at, false); center(at, false); } turning = undefined; });
 });
 
+// A free-form workout. What she types is kept as a draft until she saves it.
+function write() {
+  const d = state.draft || { title: '', note: '' };
+  return `<section class="pad"><h1>Something Else</h1><form id="own">
+<label for="own-title">Title</label><input id="own-title" maxlength="40" autocomplete="off" enterkeyhint="next" value="${esc(d.title)}" placeholder="Cardio Day">
+<label for="own-note">What did you do?</label><textarea id="own-note" rows="6" maxlength="2000" placeholder="45 minutes of StairMaster, then 20 minutes of bike">${esc(d.note)}</textarea>
+<button class="main">Save workout</button></form></section>`;
+}
 function history() {
   const all = [...state.workouts].sort((a, b) => b.start.localeCompare(a.start));
   return `<section class="pad"><h1>History</h1>${all.length ? all.map(w => `<details class="past" data-id="${esc(w.id)}" ${open === w.id ? 'open' : ''}>
-<summary><b>${esc(S.planOf(w.plan)?.name || w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.steps.length} of ${w.total} done</span></summary>
-<ul>${w.steps.map(s => `<li>${esc(s.name)}${s.weight != null ? ` <b>${s.weight} ${WEIGHTS[s.name] || 'lb'}</b>` : ''}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
+<summary><b>${esc(S.planOf(w.plan)?.name || w.name)}</b><span>${new Date(w.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}${w.custom ? '' : `, ${w.steps.length} of ${w.total} done`}</span></summary>
+${w.note ? `<p class="note">${esc(w.note)}</p>` : ''}<ul>${w.steps.map(s => `<li>${esc(s.name)}${s.weight != null ? ` <b>${s.weight} ${WEIGHTS[s.name] || 'lb'}</b>` : ''}${s.detail ? `<span class="soft"> ${esc(s.detail)}</span>` : ''}</li>`).join('')}</ul>
 <button class="text" data-do="drop-workout" data-id="${esc(w.id)}">Delete workout</button></details>`).join('')
     : `<div class="empty">${mascot(false)}<p>Finished workouts will show up here.</p></div>`}
 <h2>Backup</h2><p class="soft">Workouts are saved only on this phone. Deleting the app deletes them, so save a backup now and then.</p>
@@ -164,7 +173,7 @@ ${framed ? '<p class="soft">Saving a backup works in the installed app, not in t
 function render() {
   if (view === 'workout' && !state.active) view = 'home';
   document.body.classList.toggle('lift', view === 'workout');
-  main.innerHTML = { home, history, workout }[view]();
+  main.innerHTML = { home, history, workout, write }[view]();
   if (view === 'workout') { const at = state.active.at; paint(); slide(at, false); center(at, false); }
   document.querySelectorAll('nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === view));
 }
@@ -174,6 +183,7 @@ let stale = false;
 function refresh() { if (stale && view === 'home' && !state.active && !$('#ask').open) location.reload(); }
 
 const does = {
+  write() { go('write'); },
   home() { if (!S.doneCount(state.active) && !Object.keys(state.active.weights).length) { state.active = null; save(); } go('home'); }, // just looking
   async pick(d) {
     const a = state.active;
@@ -229,6 +239,18 @@ main.addEventListener('input', e => {
   e.target.value = e.target.value.replace(/[^\d.,]/g, '');
   state.active.weights[name] = e.target.value; save();
 });
+main.addEventListener('input', e => {
+  if (!e.target.closest('#own')) return;
+  const title = $('#own-title').value, note = $('#own-note').value;
+  if (title || note) state.draft = { title, note }; else delete state.draft;
+  save();
+});
+main.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!S.logCustom(state, $('#own-title').value, $('#own-note').value)) { toast('Give it a title first'); $('#own-title').focus(); return; }
+  save(); go('home'); toast(canSave ? 'Workout saved' : 'Could not save on this phone');
+});
+main.addEventListener('keydown', e => { if (e.target.id === 'own-title' && e.key === 'Enter') { e.preventDefault(); $('#own-note').focus(); } });
 main.addEventListener('focusin', e => { if (e.target.dataset.w) e.target.select(); });
 main.addEventListener('focusout', e => { if (e.target.dataset.w) scrollTo(0, 0); }); // iPhones can leave the page shifted after the keyboard closes
 main.addEventListener('keydown', e => { if (e.target.dataset.w && e.key === 'Enter') e.target.blur(); });

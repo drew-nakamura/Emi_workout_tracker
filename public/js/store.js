@@ -40,7 +40,9 @@ export function normalise(d) {
       id: str(w.id) || uid(), plan: planOf(w.plan)?.id ?? null, name: str(w.name) || 'Workout',
       start: date(w.start), end: date(w.end || w.start), total: Number(w.total) || list(w.steps).length,
       steps: list(w.steps).map(s => ({ name: str(s.name), detail: String(s.detail ?? '').slice(0, 300), weight: num(s.weight) })),
+      ...(w.custom === true ? { custom: true, note: String(w.note ?? '').slice(0, 2000) } : {}),
     })),
+    ...(d.draft ? { draft: { title: String(d.draft.title ?? '').slice(0, 40), note: String(d.draft.note ?? '').slice(0, 2000) } } : {}),
     active: plan ? {
       id: str(a.id) || uid(), plan: plan.id, start: date(a.start), last: date(a.last || a.start),
       done: flags(a.done, plan), swap: flags(a.swap, plan),
@@ -53,6 +55,14 @@ export function normalise(d) {
 export function startWorkout(state, id, now = new Date()) {
   const t = now.toISOString();
   state.active = { id: uid(), plan: id, start: t, last: t, done: {}, swap: {}, weights: {}, at: 0 };
+}
+// Anything outside the plan: her own title and a few words. Needs a title, since the calendar shows it.
+export function logCustom(state, title, note, now = new Date()) {
+  const name = title.trim().slice(0, 40), t = now.toISOString();
+  if (!name) return false;
+  state.workouts.push({ id: uid(), plan: null, name, start: t, end: t, total: 0, steps: [], custom: true, note: note.trim().slice(0, 2000) });
+  delete state.draft;
+  return true;
 }
 export const doneCount = a => planOf(a.plan).steps.filter(s => a.done[s.id]).length;
 export const nameOf = (step, a) => (a.swap[step.id] && step.alt) || step.name;

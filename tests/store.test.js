@@ -65,6 +65,16 @@ test('weight boxes belong to real exercises, and data saved before weights still
   const d = S.normalise({ v: 2, workouts: [{ id: 'a', plan: 'lower-a', name: 'Q', start: t, end: t, total: 7, steps: [{ name: 'Leg press', detail: '' }] }], active: { id: 'b', plan: 'lower-a', start: t, last: t, done: { warmup: true }, swap: {}, at: 1 } });
   assert.equal(d.workouts.length, 1); assert.deepEqual(d.active.weights, {}); assert.equal(S.lastWeight(d, 'Leg press'), null);
 });
+test('a custom workout keeps its title and note, counts on the calendar, and leaves the plan alone', () => {
+  const s = S.fresh(), day = new Date(2026, 2, 3, 18);
+  s.draft = { title: 'Cardio', note: 'x' };
+  assert.equal(S.logCustom(s, '  ', 'x', day), false); assert.ok(s.draft);
+  assert.deepEqual(S.normalise(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(S.logCustom(s, ' Cardio Day ', '45 min StairMaster\n20 min bike', day), true); assert.equal(s.draft, undefined);
+  assert.deepEqual(S.normalise(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(S.twoWeeks(s, day)[9].workouts[0].name, 'Cardio Day');
+  assert.ok(S.easing(s, new Date(2026, 5, 1))); // the two-week start counts from her first plan workout
+});
 test('a forgotten workout is saved on the day it happened', () => {
   const s = S.fresh(), mon = new Date(2026, 2, 2, 18);
   S.startWorkout(s, 'upper-b', mon); S.toggle(s, 'warmup', mon);

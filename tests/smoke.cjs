@@ -87,12 +87,19 @@ const server = http.createServer((q, r) => {
       }
     }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'sideways scroll');
+    // Her own workout: needs a title, survives leaving, then shows in history and on the calendar.
+    await p.locator('.pick.own').click(); await btn('Save workout').click(); await p.getByText('Give it a title first').waitFor();
+    await p.fill('#own-note', '45 min StairMaster\n20 min <b>bike</b>'); await p.reload(); await p.getByText('Finish writing it down').click();
+    assert.match(await p.inputValue('#own-note'), /45 min/); await p.fill('#own-title', 'Stairmaster & Bike'); await shot('1b-own');
+    await btn('Save workout').click(); await btn('History').click(); await p.locator('summary').filter({ hasText: 'Stairmaster & Bike' }).click();
+    await p.getByText('20 min <b>bike</b>').waitFor(); await shot('5c-own-history'); await btn('Home').click();
     // Every workout's name fits inside its calendar day, also on a small phone.
     await p.setViewportSize({ width: 375, height: 647 });
     await p.evaluate(() => {
       const s = JSON.parse(localStorage['emi-workouts']), now = new Date();
       const day = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 7 + n, 12).toISOString();
       s.workouts.push(...['lower-a', 'upper-a', 'lower-b', 'upper-b', 'lower-b', null].map((plan, i) => ({ id: 't' + i, plan, name: 'Test', start: day(Math.min(i + 1, 5)), steps: [], total: 7 })));
+      ['Stairmaster & Bike', 'Hike', 'Supercalifragilisticexpialidocious run'].forEach((name, i) => s.workouts.push({ id: 'c' + i, plan: null, name, start: day([0, 6, 7][i]), steps: [], total: 0, custom: true, note: '' }));
       localStorage['emi-workouts'] = JSON.stringify(s);
     });
     await p.reload();
